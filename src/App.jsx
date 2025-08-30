@@ -18,6 +18,12 @@ import StationaryStoreApproval from './Stationary/StationaryStoreApproval.jsx'
 import Participant from './Participants/Participant.jsx';
 import StatUploadForm from './Stationary/StatUploadForm.jsx';
 import HrForm from './Stationary/HrForm.jsx';
+import StatStockQuanList from './Stationary/StatStockQuanList.jsx';
+import Manapp from './Manpower_component/Manapp1.jsx';
+import ManpowerForm from './Manpower_component/ManpowerForm.jsx';
+import ManPowerFlow from './DataFlow/DataFlow.jsx';
+import ManPowerHrList from './Manpower_component/ManPowerHrList.jsx';
+import DashboardMrf from './Manpower_component/DashboardMrf.jsx';
 
 
 const MyContext = createContext();
@@ -37,14 +43,14 @@ function App() {
       element: <Login/>
     },
     {
-      element: <ProtectRoute />, // 👈 Protect all routes under this
+      element: <ProtectRoute/>, // 👈 Protect all routes under this
       children: [
         {
           path: '/dashboard',
           exact: true,
           element: (
             <section className='main'>
-              <Header/>
+                  <Header/>
               <div className='contentMain flex'>
                 <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
                   <Sidebar/>
@@ -78,7 +84,7 @@ function App() {
           exact:true,
           element: (
             <section className='main'>
-              <Header/>
+               <Header/>
               <div className='contentMain flex'>
                 <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
                   <Sidebar/>
@@ -107,7 +113,6 @@ function App() {
             </section>
           )
         },
-        
         {
           path: '/ManpowerForm',
           exact: true,
@@ -115,10 +120,10 @@ function App() {
             <section className='main'>
               <Header/>
               <div className='contentMain flex'>
-                <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                <div className={`sidebarWapper ${isSidebarOpen===true?'w-[18%]'  : 'w-[90px]'} transition-all`}>
                   <Sidebar/>
                 </div>
-                <div className={`contentRight py-4 px-4 ${isSidebarOpen === true ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                <div className={`contentRight py-4 px-4 ${isSidebarOpen===true?'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
                   <Mrf/>
                 </div>
               </div>
@@ -142,7 +147,6 @@ function App() {
             </section>
           )
         },
-
         {
           path: '/ManpowerUploadList',
           exact: true,
@@ -160,7 +164,6 @@ function App() {
             </section>
           )
         },
-
         {
           path: '/StationaryApprover/:case_id',
           exact: true,
@@ -181,7 +184,8 @@ function App() {
         {
           path: '/StationaryStoreApproval/:case_id',
           exact: true,
-          element: (
+          element: 
+          (
             <section className='main'>
               <Header/>
               <div className='contentMain flex'>
@@ -211,10 +215,43 @@ function App() {
               </div>
             </section>
           )
-        }
-        ,
+        },
          {
           path: '/StatUploadForm',
+          exact: true,
+          element: (
+              <section className='main'>
+                <Header/>
+                <div className='contentMain flex'>
+                  <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                    <Sidebar/>
+                  </div>
+                  <div className={`contentRight py-4 px-4 ${isSidebarOpen === true ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                    <StatUploadForm/>
+                  </div>
+                </div>
+              </section>
+          )
+        },
+        {
+          path: '/mrfdashboard',
+          exact: true,
+          element: (
+              <section className='main'>
+                <Header/>
+                <div className='contentMain flex'>
+                  <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                    <Sidebar/>
+                  </div>
+                  <div className={`contentRight py-4 px-4 ${isSidebarOpen === true ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                    <DashboardMrf/>
+                  </div>
+                </div>
+              </section>
+          )
+        },
+        {
+          path: '/StatStockQuanList',
           exact: true,
           element: (
             <section className='main'>
@@ -224,42 +261,110 @@ function App() {
                   <Sidebar/>
                 </div>
                 <div className={`contentRight py-4 px-4 ${isSidebarOpen === true ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
-                  <StatUploadForm/>
+                  <StatStockQuanList/>
                 </div>
               </div>
             </section>
           )
         },
-
-        // {
-        //   path: '/HrForm',
-        //   exact: true,
-        //   element: (
-        //     <section className='main'>
-        //       <Header/>
-        //       <div className='contentMain flex'>
-        //         <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
-        //           <Sidebar/>
-        //         </div>
-        //         <div className={`contentRight py-4 px-4 ${isSidebarOpen === true ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
-        //           <HrForm/>
-        //         </div>
-        //       </div>
-        //     </section>
-        //   )
-        // }
       ],
     },
-  ], {
+        {
+          path: '/ManpowerForm',
+          exact: true,
+          element: (
+            <section className='main'>
+              <Header/>
+              <div className='flex contentMain'>
+                <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                  <Sidebar/>
+                </div>
+                <div className={`contentRight py-4 px-4 ${isSidebarOpen === true ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                  <Mrf/>
+                </div> 
+              </div>
+             </section>
+          )
+         },
+
+        {
+          path: '/manpower',
+          exact: true,
+          element: (
+            <section className='main'>
+              <Header/>
+              <div className='flex contentMain'>
+                <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                  <Sidebar/>
+                </div>
+                <div className={`contentRight py-4 px-4 ${isSidebarOpen ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                  <ManpowerForm/>
+                </div>
+              </div>
+            </section>
+          )
+        },
+        {
+          path: '/manapp/:case_id',
+          exact: true,
+          element: (
+            <section className='main'>
+              <Header/>
+              <div className='flex contentMain'>
+                <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                  <Sidebar/>
+                </div>
+                <div className={`contentRight py-4 px-4 ${isSidebarOpen ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                  <Manapp/>
+                </div>
+              </div>
+            </section>
+          )
+        },
+        {
+          path:"/dataflow",
+          exact:true,
+           element: (
+            <section className='main'>
+                <Header/>
+              <div className='flex contentMain'>
+                <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                  <Sidebar/>
+                </div>
+                <div className={`contentRight py-4 px-4 ${isSidebarOpen ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                  <ManPowerFlow/>
+                </div>
+              </div>
+            </section>
+          )
+        },
+        {
+          path:"/mapower_hr_list",
+          exact:true,
+           element: (
+            <section className='main'>
+                <Header/>
+              <div className='flex contentMain'>
+                <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                  <Sidebar/>
+                </div>
+                <div className={`contentRight py-4 px-4 ${isSidebarOpen ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                  <ManPowerHrList/>
+                </div>
+              </div>
+            </section>
+          )
+        }    
+  ], 
+  {
     basename: '/myHomeDashboard', // ✅ Put basename here
   }
 )
-  
-  const values = {
+  const values = 
+  {
     isSidebarOpen,
     setisSidebarOpen,
   }
-  
   return (
     <>
       <MyContext.Provider value={values}>
@@ -268,6 +373,5 @@ function App() {
     </>
   )
 }
-
 export default App;
 export {MyContext};

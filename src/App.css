@@ -69,4 +69,8 @@ body {
   border: 2px solid green;
 }
 
+/* In index.css or App.css */
+.MuiTooltip-popper {
+  z-index: 9999 !important;
+}
   

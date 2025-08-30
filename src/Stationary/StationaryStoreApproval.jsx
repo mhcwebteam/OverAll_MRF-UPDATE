@@ -29,7 +29,7 @@ const StationaryStoreApproval = () => {
   const navigate = useNavigate();
   const [statSubData,setSubStationaryData]=useState([]);
   const [selectedRowIds, setSelectedRowIds] = useState([]);
-  console.log(statSubData);
+ // console.log(statSubData);
   const fetchDataByEmpId = async() => 
 {
     try {
@@ -41,7 +41,6 @@ const StationaryStoreApproval = () => {
           Authorization: `Bearer ${userToken.token}`,
         }
       });
-      
       const statAndSubStatData = await getDataStBYEmpId.json();
       setStationaryData(statAndSubStatData.Stationary_data[0]);
       const subStatFilter = statAndSubStatData.SubStationary_data.filter((item)=>item.sub_status === "Approve")
@@ -83,7 +82,8 @@ const StationaryStoreApproval = () => {
     });
   } 
 
-  const userData = {
+  const userData = 
+  {
     "hod_name": userToken.employee,
   }
 
@@ -93,10 +93,15 @@ const StationaryStoreApproval = () => {
     const selectedData = statSubData.filter((row) =>
       selectedRowIds.includes(row.substationary_id)
     );
+    const UnselectedData = statSubData.filter((row) =>
+      !selectedRowIds.includes(row.substationary_id)
+    );
+    console.log(UnselectedData);
     const data = 
     {
-      "subStat":selectedData,"UserData":userData
+      "subStat":selectedData,"UserData":userData,"UnselectedData":UnselectedData
     }
+    console.log(data);
     try {
       const subStatUpdate = await fetch("http://127.0.0.1:8000/api/stat-hod-aprvl",
         {
@@ -138,7 +143,7 @@ const StationaryStoreApproval = () => {
       selectedRowIds.includes(row.substationary_id)
     );
    // console.log({"subStat":selectedData});
-    console.log({"userData":userData});
+   // console.log({"userData":userData});
     const data = 
     {
       "subStat":selectedData,"UserData":userData
@@ -246,7 +251,7 @@ const StationaryStoreApproval = () => {
           <div className="p-2">
             <div className="flex justify-between items-center">
               <div className="flex items-center">
-                <img src="/myHomeDashboard/quote4.png" alt="Logo" className="mr-2 w-40 h-10 rounded-lg" />
+                <img src="/myHomeDashboard/quote6.png" alt="Logo" className="mr-2 w-60 h-12 rounded-lg" />
               </div>
               <div className="flex-grow flex justify-center">
                 <div className="bg-[#83bcc9] px-4 py-1 rounded-lg inline-block -ml-28">

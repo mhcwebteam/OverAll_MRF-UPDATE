@@ -28,6 +28,7 @@ const MainPage = () => {
   }, [navigate, userToken.token]);
 
   const openModal = (type) => {
+    
     setModalType(type);
     setIsModalOpen(true);
   };

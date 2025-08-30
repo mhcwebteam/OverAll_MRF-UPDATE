@@ -10,10 +10,8 @@ import SearchIcon from '@mui/icons-material/Search';
 import { Doughnut } from 'react-chartjs-2';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts';
 import { FaCheckCircle, FaExclamationCircle, FaTimesCircle, FaChartPie } from 'react-icons/fa';
-import { Chart as ChartJS, ArcElement, Tooltip as ChartTooltip, Legend as ChartLegend,} from 'chart.js';
-
+import { Chart as ChartJS, ArcElement, Tooltip as ChartTooltip, Legend as ChartLegend, } from 'chart.js';
 ChartJS.register(ArcElement, ChartTooltip, ChartLegend);
-
 const Inbox = () => {
   const [searchText, setSearchText] = useState('');
   const [data, setData] = useState([]);
@@ -21,16 +19,16 @@ const Inbox = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [paginationModel, setPaginationModel] = useState({ pageSize: 5, page: 0 });
-  
   const [userToken] = useState(() => JSON.parse(localStorage.getItem('userInfo')) || {});
-
   // Keep backend connection from first code
   const fetchData = async () => 
-    {
+  {
     setLoading(true);
-    try {
+    try 
+    {
       const response = await axios.get('http://127.0.0.1:8000/api/getData', {
-        headers: {
+        headers: 
+        {
           "Content-Type": "application/json",
           Accept: 'application/json',
           Authorization: `Bearer ${userToken.token}`
@@ -39,50 +37,64 @@ const Inbox = () => {
       const responseData = response.data.allAprvls || [];
       console.log(responseData);
       setData(responseData);
-    } catch (error) {
+    } 
+    catch (error) 
+    {
       console.error("Error fetching data. Using mock:", error);
-    } finally {
+    } 
+    finally 
+    {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    setTimeout(() =>
+  useEffect(() => 
+  {
+    setTimeout(() => 
     {
       fetchData();
     }, 1000);
   }, []);
 
-  useEffect(() => {
+  useEffect(() => 
+  {
     if (location.state?.refresh) fetchData();
   }, [location]);
-  
+
   useEffect(() => {
     if (!userToken.token) navigate('/');
   }, [navigate, userToken?.token]);
 
   const handleSearch = (e) => {
     setSearchText(e.target.value);
-    setPaginationModel(prev => ({...prev, page: 0}));
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
   };
 
-  const handleButtonClick = (case_id) => 
-  {
-    try {
-      navigate(`/StationaryApprover/${case_id}`)
-    } catch(err) {
-      console.error("Error In The Getting the Data")
+const handleButtonClick = (case_id,processname) => {
+    try 
+    {
+      if(processname=='Manpower')
+      {
+        navigate(`/manapp/${case_id}`);
+      }
+      else if(processname=='Stationary')
+      {
+        navigate(`/StationaryApprover/${case_id}`);
+      }
     }
+     catch (err) 
+     {
+        console.error("Error In The Getting the Data")
+     }
   }
 
   // Filter data based on search text - using implementation from Participant.js
-  const filteredData = useMemo(() => {
+  const filteredData = useMemo(() => 
+    {
     if (!searchText) return data;
-    
     return data.filter(row => {
       // Convert search text to lowercase for case-insensitive search
       const search = searchText.toLowerCase();
-      
       // Search across all fields in the row
       return Object.entries(row).some(([key, value]) => {
         // Only check string values
@@ -91,19 +103,12 @@ const Inbox = () => {
     });
   }, [data, searchText]);
 
-  const handleApprove = async (case_id) => {
-    Swal.fire("Approved!", `Case ID ${case_id} approved ✅`, "success");
-    fetchData();
-  };
-
-  const handleReject = async (case_id) => {
-    Swal.fire("Rejected!", `Case ID ${case_id} rejected ❌`, "error");
-    fetchData();
-  };
 
   // Calculate status counts for charts - Updated to use total count for pending
-  const statusCounts = useMemo(() => {
-    const counts = {
+  const statusCounts = useMemo(() => 
+  {
+    const counts = 
+    {
       total: data.length,
       completed: 0,
       pending: data.length, // Use total count for pending
@@ -129,7 +134,7 @@ const Inbox = () => {
       },
     ],
   };
-  
+
   const donutOptions = {
     plugins: {
       legend: {
@@ -140,11 +145,12 @@ const Inbox = () => {
         },
       },
       tooltip: {
-        titleFont: { size: 10 },
+        titleFont:{ size: 10 },
         bodyFont: { size: 10 },
       },
       // Modify the labels inside the donut chart
-      datalabels: {
+      datalabels: 
+      {
         color: 'white', // You can set this to the color you want
         font: {
           size: 12,  // Reduced font size inside the donut
@@ -158,77 +164,123 @@ const Inbox = () => {
     },
     maintainAspectRatio: false, // optional for tighter fit
   };
-  
-  
+
+
   const stackedBarData = [
     { name: 'Data', completed: statusCounts.completed, pending: statusCounts.pending },
   ];
-  
-  // DataGrid columns from first code with improvements
+
+  // Helper function to format date
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    } catch (error) {
+      return dateString;
+    }
+  };
+
+  // DataGrid columns with added Raiser and Raiser Date columns
   const columns = [
-    {
-      field: 'SNO',
-      headerName: 'S.NO',
-      flex: 0.5,
-      minWidth: 80,
-      sortable: false,
-      filterable: false,
-      renderCell: (params) => {
-        const index = params.api.getRowIndexRelativeToVisibleRows(params.id);
-        const pageSize = paginationModel.pageSize;
-        const page = paginationModel.page;
-        const serialNumber = page * pageSize + index + 1;
-        return serialNumber;
-      }
-    },
-    {
-      field: 'btn',
-      headerName: 'BUTTON',
-      flex: 1,
-      minWidth: 120,
-      renderCell: (params) => {
-        const { CASEID, PROCESSNAME } = params.row;
-        const handleClick = () => handleButtonClick(CASEID, PROCESSNAME);
-        return (
+  {
+    field: 'SNO',
+    headerName: 'S.NO',
+    flex: 0.5,
+    minWidth: 80,
+    sortable: false,
+    filterable: false,
+    renderCell: (params) => {
+      const index = params.api.getRowIndexRelativeToVisibleRows(params.id);
+      const pageSize = paginationModel.pageSize;
+      const page = paginationModel.page;
+      const serialNumber = page * pageSize + index + 1;
+      return serialNumber;
+    }
+  },
+  {
+    field: 'btn',
+    headerName: 'BUTTON',
+    flex: 1,
+    minWidth: 120,
+    renderCell: (params) => {
+      const { CASEID, PROCESSNAME } = params.row;
+      const handleClick = () => handleButtonClick(CASEID, PROCESSNAME);
+      return (
+        <Box sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
+          height: '100%',
+          width: '100%',
+        }}>
           <Box sx={{
+            borderRadius: '5px',
+            backgroundColor: '#007bff',
+            color: 'white',
+            fontWeight: 'bold',
+            width: '80px',
+            height: '24px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            height: '100%',
-            width: '100%',
-          }}>
-            <Box sx={{
-              borderRadius: '5px',
-              backgroundColor: '#007bff', // Button background color (blue)
-              color: 'white',
-              fontWeight: 'bold',
-              width: '80px', // Adjust width as needed
-              height: '24px', // Reduced height to match other table
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '12px', // Smaller font size to match other table
-              cursor: 'pointer',
-              transition: 'background-color 0.3s ease',
-              '&:hover': {
-                backgroundColor: '#0056b3', // Darker blue on hover
-              },
-              '&:focus': {
-                outline: 'none',
-              }
-            }} onClick={handleClick}>
-              Open
-            </Box>
+            fontSize: '12px',
+            cursor: 'pointer',
+            transition: 'background-color 0.3s ease',
+            '&:hover': {
+              backgroundColor: '#0056b3',
+            },
+            '&:focus': 
+            {
+              outline: 'none',
+            }
+          }} onClick={handleClick}>
+            Open
           </Box>
-        );
-      }
-    },
-    { field: 'CASEID', headerName: 'CASE ID', flex: 1, minWidth: 120 },
-    { field: 'PROCESSNAME', headerName: 'PROCESS', flex: 1, minWidth: 120 },
-    { field: 'CUR_TASK', headerName: 'CUR TASK', flex: 1.2, minWidth: 140 },
-    { field: 'PREV_USR', headerName: 'PREV USER', flex: 1, minWidth: 120 },     
-  ];
-
+        </Box>
+      );
+    }
+  },
+  { field: 'CASEID', headerName: 'CASE ID', flex: 1, minWidth: 120 },
+  { field: 'PROCESSNAME', headerName: 'PROCESS', flex: 1, minWidth: 120 },
+  {
+    field: 'RAISER',
+    headerName: 'RAISER',
+    flex: 1.2,
+    minWidth: 140,
+    renderCell: (params) => {
+      return  params.row.RAISER || '';
+    }
+  },
+  {
+    field: 'RAISER_DATE',
+    headerName: 'RAISER DATE',
+    flex: 1.2,
+    minWidth: 140,
+    renderCell: (params) => 
+    {
+      const date = params.row.RAISER_DATE;
+      return formatDate(date);
+    }
+  },
+  {
+    field: 'RECEIVED_DATE',
+    headerName: 'RECEIVED DATE',
+    flex: 1.2,
+    minWidth: 140,
+    renderCell: (params) => 
+    {
+      const date =  params.row.RECEIVED_DATE;
+      return formatDate(date);
+    }
+  },
+  { field: 'CUR_USR', headerName: 'CUR USER', flex: 1.2, minWidth: 140 },
+  { field: 'PREV_USR', headerName: 'PREV USER', flex: 1, minWidth: 120 },
+];
   return (
     <>
       {/* Dashboard tiles section */}
@@ -305,7 +357,7 @@ const Inbox = () => {
                     COMPLETED:{statusCounts.completed}
                   </div>
                   <div style={{ backgroundColor: '#FFF085', padding: '8px', border: '1px solid #ccc', color: '#000', fontSize: '10px', fontWeight: 'bold' }}>
-                   PENDING:{statusCounts.pending}
+                    PENDING:{statusCounts.pending}
                   </div>
                 </div>
               ) : index === 2 ? (
@@ -318,98 +370,98 @@ const Inbox = () => {
                 </BarChart>
               ) : index === 3 ? (
                 <div style={{
-                  display: 'flex', 
+                  display: 'flex',
                   alignItems: 'flex-start',
-                  gap: '8px', 
-                  justifyContent: 'flex-start', 
+                  gap: '8px',
+                  justifyContent: 'flex-start',
                   marginTop: '10px'
                 }}>
                   <FaChartPie size={30} />
                   <div>
                     <span style={{ fontWeight: 'bold' }}>Total</span>
                     <div style={{
-                      backgroundColor: 'white', 
-                      color: 'black', 
-                      padding: '4px 8px', 
-                      borderRadius: '4px', 
+                      backgroundColor: 'white',
+                      color: 'black',
+                      padding: '4px 8px',
+                      borderRadius: '4px',
                       fontSize: '14px',
                       marginTop: '4px',
                       width: '40px'
                     }}>
-                    {statusCounts.total}
+                      {statusCounts.total}
                     </div>
                   </div>
                 </div>
               ) : index === 4 ? (
                 <div style={{
-                  display: 'flex', 
-                  alignItems: 'flex-start', 
-                  gap: '8px', 
-                  justifyContent: 'flex-start', 
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                  justifyContent: 'flex-start',
                   marginTop: '10px'
                 }}>
                   <FaCheckCircle size={30} />
                   <div>
                     <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Completed</span>
                     <div style={{
-                      backgroundColor: 'white', 
-                      color: 'black', 
-                      padding: '4px 8px', 
-                      borderRadius: '4px', 
+                      backgroundColor: 'white',
+                      color: 'black',
+                      padding: '4px 8px',
+                      borderRadius: '4px',
                       fontSize: '12px',
                       marginTop: '4px',
                       width: '40px'
                     }}>
-                    {statusCounts.completed}
+                      {statusCounts.completed}
                     </div>
                   </div>
                 </div>
               ) : index === 5 ? (
                 <div style={{
-                  display: 'flex', 
-                  alignItems: 'flex-start', 
-                  gap: '8px', 
-                  justifyContent: 'flex-start', 
-                  color: 'white', 
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                  justifyContent: 'flex-start',
+                  color: 'white',
                   marginTop: '10px'
                 }}>
                   <FaExclamationCircle size={30} />
                   <div>
                     <span style={{ fontWeight: 'bold' }}>Pending</span>
                     <div style={{
-                      backgroundColor: 'white', 
-                      color: 'black', 
-                      padding: '4px 8px', 
-                      borderRadius: '4px', 
+                      backgroundColor: 'white',
+                      color: 'black',
+                      padding: '4px 8px',
+                      borderRadius: '4px',
                       fontSize: '14px',
                       marginTop: '4px',
                       width: '40px'
                     }}>
-                    {statusCounts.pending}
+                      {statusCounts.pending}
                     </div>
                   </div>
                 </div>
               ) : index === 6 ? (
                 <div style={{
-                  display: 'flex', 
-                  alignItems: 'flex-start', 
-                  gap: '8px', 
-                  justifyContent: 'flex-start', 
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                  justifyContent: 'flex-start',
                   marginTop: '10px'
                 }}>
                   <FaTimesCircle size={30} />
                   <div>
                     <span style={{ fontWeight: 'bold' }}>Rejected</span>
                     <div style={{
-                      backgroundColor: 'white', 
-                      color: 'black', 
-                      padding: '4px 8px', 
-                      borderRadius: '4px', 
+                      backgroundColor: 'white',
+                      color: 'black',
+                      padding: '4px 8px',
+                      borderRadius: '4px',
                       fontSize: '14px',
                       marginTop: '4px',
                       width: '40px'
                     }}>
-                    {statusCounts.rejected}
+                      {statusCounts.rejected}
                     </div>
                   </div>
                 </div>
@@ -418,7 +470,7 @@ const Inbox = () => {
           );
         })}
       </div>
-      
+
       {/* DataGrid section with improved styling */}
       <Paper sx={{
         width: '100%',
@@ -437,7 +489,7 @@ const Inbox = () => {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon sx={{color:'#8e7ad5'}}/>
+                  <SearchIcon sx={{ color: '#8e7ad5' }} />
                 </InputAdornment>
               ),
             }}

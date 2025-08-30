@@ -124,6 +124,16 @@ const DashboardBoxes = () => {
             </div>
             </Link>
 
+             {/* ManPower Upload Form */}
+            <Link to="/manpower">
+            <div className="box p-5 bg-white text-white rounded-xl cursor-pointer bg-gradient-to-br from-[#4183a5] via-[#56b2c4] to-[#139aed] hover:brightness-110 border border-[rgba(0,0,0,0.1)] flex items-center gap-4 transition-transform duration-300 transform hover:scale-105">
+              <FaFileInvoiceDollar className="text-[30px] text-white" />
+              <div className="info w-[70%]">
+                <h3>ManPower Request</h3>
+              </div>
+            </div>
+            </Link>
+
             {/* StationeryUpload */}
            
           {useToken.Is_Employee==2?   
@@ -166,7 +176,7 @@ const DashboardBoxes = () => {
             animation: 'slideIn 0.3s ease-out',
           }}
         >
-          <style jsx>{`
+          <style>{`
             @keyframes slideIn {
               0% {
                 opacity: 0;

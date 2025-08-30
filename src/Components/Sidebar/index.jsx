@@ -1,5 +1,6 @@
 import { Button } from '@mui/material';
 import React ,{useContext, useState}from 'react'
+import {useNavigate} from 'react-router-dom';
 
 import { Link } from 'react-router-dom';
 import { RxDashboard } from "react-icons/rx";
@@ -19,6 +20,30 @@ import { HiOutlineUsers } from 'react-icons/hi';
 
 const Sidebar = () => {
   const [submenuIndex,setSubmenuIndex]=useState(null);
+  const [token,useToken]=useState(()=>{
+    return JSON.parse(localStorage.getItem("userInfo"))?JSON.parse(localStorage.getItem("userInfo")):{}
+  })
+  const navigate=useNavigate();
+  const userLogout = async () => {
+    //alert(123);
+    try {
+      const LogoutResponse = await fetch("http://127.0.0.1:8000/api/logout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${token.token}`,
+        },
+        body: JSON.stringify({}),
+      });
+      localStorage.setItem('userInfo', JSON.stringify({ Emp_Id: "", employee: "", token: "" }));
+      
+      if (!LogoutResponse.ok) throw new Error("Server is Not Responding Error 500");
+      navigate('/login');
+    } catch (error) {
+      console.error("Logout Failed 401");
+    }
+  };
   const isOpenSubMenu=(index)=>
   {
     if(submenuIndex===index)
@@ -40,10 +65,6 @@ const Sidebar = () => {
       ${context.isSidebarOpen ? 'w-[16%]' : 'w-[90px]'} 
       h-full z-40 text-white py-2 px-4 border-r border-[rgba(255,255,255,0.1)] 
       transition-all duration-300`}>
-  
-      
-      
-    
   <div className='py-2 w-full flex justify-center'>
     <Link to="/">
       <img 
@@ -54,17 +75,15 @@ const Sidebar = () => {
     </Link>
   </div>
   <ul className='mt-4 space-y-2 pt-[60px] pl-4'>
-
-
     <li>
       {/* Dashboard */}
-<Link to="/dashboard">
-  <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
-  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
-    <MdSpaceDashboard className='text-[25px]' />
-    {context.isSidebarOpen && <span>Dashboard</span>}
-  </Button>
-</Link>
+  <Link to="/dashboard">
+    <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
+    !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+      <MdSpaceDashboard className='text-[25px]' />
+      {context.isSidebarOpen && <span>Dashboard</span>}
+    </Button>
+  </Link>
 
 {/* Inbox */}
 <Link to="/StationaryList">
@@ -83,24 +102,46 @@ const Sidebar = () => {
     {context.isSidebarOpen && <span>Participants</span>}
   </Button>
 </Link>
-{/* Participants */}
-{/* <Link to="/ManpowerUploadForm">
+
+{/* mrfdashboard */}
+<Link to="/mrfdashboard">
   <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
   !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
     <HiOutlineUsers className='text-[25px]' />
-    {context.isSidebarOpen && <span>ManPower Upload</span>}
-  </Button>
-</Link> */}
-
-{/* Log Out */}
-<Link to="/logout">
-  <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
-  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
-    <FiLogOut className='text-[25px]' />
-    {context.isSidebarOpen && <span>Log Out</span>}
+    {context.isSidebarOpen && <span>mrfdashboard</span>}
   </Button>
 </Link>
 
+{/* StatStockQuanList */}
+{token.Is_Employee==2?(<Link to="/StatStockQuanList">
+  <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
+  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+    <HiOutlineUsers className='text-[25px]' />
+    {context.isSidebarOpen && <span>StationeryStock</span>}
+  </Button>
+</Link>):""}
+{token.Is_Employee==0?(<Link to="/manPowerUploadlist">
+  <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
+  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+    <HiOutlineUsers className='text-[25px]' />
+    {context.isSidebarOpen && <span>MrfUploadlist</span>}
+  </Button>
+</Link>):""}
+
+{token.Is_Employee==0?(<Link to="/mapower_hr_list">
+  <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
+  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+    <HiOutlineUsers className='text-[25px]' />
+    {context.isSidebarOpen && <span>ManPowerHrList</span>}
+  </Button>
+</Link>):""}
+{/*Log Out*/}
+    <Button  onClick={()=>{userLogout();}} className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
+    !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+     
+      <FiLogOut className='text-[25px]' />
+      {context.isSidebarOpen && <span>Sign Out</span>}
+    </Button >
     </li>
   </ul>
 </div>

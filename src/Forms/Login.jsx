@@ -6,7 +6,8 @@ import {
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 
-const Login = () => {
+const Login = () => 
+{
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ username: "", password: "" });
   const [userToken, setToken] = useState(() => {
@@ -40,8 +41,9 @@ const Login = () => {
           }
         }
       );
-      console.log(loginData);
-      const userInfo = {
+      //console.log(loginData);
+      const userInfo = 
+      {
         token: loginData.data.token,
         Emp_Id: loginData.data.employee.Emp_Id,
         employee: loginData.data.employee.Employee_Name,
@@ -55,7 +57,6 @@ const Login = () => {
       console.error("Login Credentials Not Matched");
     }
   };
-
   return (
     <Box
       position="relative"
@@ -120,7 +121,6 @@ const Login = () => {
             `
           }}
         >
-
           {/* 🐼 Panda GIF (top middle inside login box) */}
           <Box display="flex" justifyContent="center" mb={1}>
             <img
@@ -129,7 +129,6 @@ const Login = () => {
               style={{ width: 80, height: 80 }}
             />
           </Box>
-
           <form onSubmit={handleSubmit}>
             <TextField
               fullWidth
@@ -155,7 +154,6 @@ const Login = () => {
                 }
               }}
             />
-
             <TextField
               fullWidth
               margin="normal"
@@ -167,7 +165,7 @@ const Login = () => {
               onFocus={() => setFocusedField("password")} // NEW
               onBlur={() => setFocusedField("")} // NEW
               required
-              InputLabelProps={{ style: { color: '#fff' } }}
+              InputLabelProps={{style:{color:'#fff'}}}
               InputProps={{
                 style: { color: '#fff' },
                 endAdornment: (
@@ -187,7 +185,6 @@ const Login = () => {
                 }
               }}
             />
-
             <Box display="flex" justifyContent="center" mt={5}>
               <Button
                 type="submit"
@@ -197,12 +194,12 @@ const Login = () => {
                   bgcolor: "primary.main",
                   width: 150,
                   boxShadow: '0px 0px 12px rgba(255,255,255,0.6)',
-                  '&:hover': {
+                  '&:hover': 
+                  {
                     boxShadow: '0px 0px 20px rgba(255,255,255,0.9)',
                     bgcolor: "primary.dark",
                   },
-                }}
-              >
+                }}>
                 Login
               </Button>
             </Box>

@@ -1,25 +1,231 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from 'react-router-dom';
 import { HiTrash } from 'react-icons/hi';
 import Swal from 'sweetalert2';
 import SubStationary from '../SubStationaryItems/SubStationary';
 
+const SearchableSelect = ({
+  options     = []  ,
+  value       = ''  ,
+  onChange          ,
+  placeholder = "Search items...",
+  className   = "",
+  error       = false
+}) => {
+  const [isOpen,           setIsOpen]                 = useState(false);
+  const [searchTerm,       setSearchTerm]             = useState('');
+  const [filteredOptions,  setFilteredOptions]        = useState(options);
+  const [highlightedIndex, setHighlightedIndex]       = useState(-1);
+  const [dropdownPosition, setDropdownPosition]       = useState({ top: 0, left: 0, width: 0 });
+  const inputRef = useRef(null);
+  const dropdownRef = useRef(null);
 
+  // Filter options based on search term
+  useEffect(() => 
+  {
+    const filtered = options.filter(option =>
+      option.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredOptions(filtered);
+    setHighlightedIndex(-1);
+  }, [searchTerm,options]);
+
+  // Set search term when value changes from outside
+  useEffect(() => 
+  {
+    setSearchTerm(value);
+  }, [value]);
+
+  // Handle click outside to close dropdown
+  useEffect(() => 
+{
+    const handleClickOutside = (event) => 
+  {
+      if (
+        inputRef.current &&
+        !inputRef.current.contains(event.target) &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    const handleScroll = () => 
+    {
+      if (isOpen) 
+      {
+        calculateDropdownPosition();
+      }
+    };
+    const handleResize = () => 
+    {
+      if (isOpen) 
+      {
+        calculateDropdownPosition();
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isOpen]);
+  const handleInputChange = (e) => 
+  {
+    const newValue = e.target.value;
+    setSearchTerm(newValue);
+    if (!isOpen) {
+      calculateDropdownPosition();
+    }
+    setIsOpen(true);
+    onChange(newValue);
+  };
+  const calculateDropdownPosition = () => {
+    if (inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      const dropdownHeight = 240; // max-h-60 = 240px
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+
+      // Show above if there's more space above or not enough space below
+      const showAbove = spaceAbove > spaceBelow && spaceBelow < dropdownHeight;
+      setDropdownPosition({
+        top: showAbove ? rect.top + window.scrollY - dropdownHeight : rect.bottom + window.scrollY,
+        left: rect.left + window.scrollX,
+        width: rect.width
+      });
+    }
+  };
+  const handleInputFocus = () => {
+    calculateDropdownPosition();
+    setIsOpen(true);
+  };
+  const handleOptionSelect = (option) => {
+    setSearchTerm(option);
+    onChange(option);
+    setIsOpen(false);
+    inputRef.current?.blur();
+  };
+  const handleKeyDown = (e) => {
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter') 
+      {
+        calculateDropdownPosition();
+        setIsOpen(true);
+        return;
+      }
+    }
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setHighlightedIndex(prev =>
+          prev < filteredOptions.length - 1 ? prev + 1 : prev
+        );
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setHighlightedIndex(prev => prev > 0 ? prev - 1 : -1);
+        break;
+      case 'Enter':
+        e.preventDefault();
+        if (highlightedIndex >= 0 && filteredOptions[highlightedIndex]) {
+          handleOptionSelect(filteredOptions[highlightedIndex]);
+        }
+        break;
+      case 'Escape':
+        setIsOpen(false);
+        inputRef.current?.blur();
+        break;
+
+      default:
+        break;
+    }
+  };
+
+  const inputStyle = error
+    ? "w-full border border-red-500 rounded-full p-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-red-400 bg-red-50"
+    : "w-full border border-blue-500 rounded-full p-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400";
+
+  return (
+    <div className="relative">
+      <div className="relative">
+        <input
+          ref={inputRef}
+          type="text"
+          value={searchTerm}
+          onChange={handleInputChange}
+          onFocus={handleInputFocus}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          className={`${inputStyle} ${className} pr-8`}
+          autoComplete="off"
+        />
+
+        {/* Search Icon */}
+        <div className="absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none">
+          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+      </div>
+
+     {/* Dropdown - FIXED POSITION TO APPEAR ABOVE TABLE */}
+      {isOpen && (
+        <div
+          ref={dropdownRef}
+          className="fixed bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto"
+          style={{
+            zIndex: 9999,
+            top: `${dropdownPosition.top}px`,
+            left: `${dropdownPosition.left}px`,
+            width: `${dropdownPosition.width}px`
+          }}
+        >
+          {/* Header */}
+          <div className="bg-blue-500 text-white px-3 py-2 text-sm font-medium rounded-t-md">
+            Select Stationery Item ({filteredOptions.length} items)
+          </div>
+          
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((option, index) => (
+              <div
+                key={index}
+                onClick={() => handleOptionSelect(option)}
+                className={`px-3 py-2 cursor-pointer text-sm border-b border-gray-100 last:border-b-0 hover:bg-blue-50 hover:border-l-4 hover:border-l-blue-500 transition-all duration-200 ${
+                  index === highlightedIndex ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                } ${searchTerm === option ? 'bg-blue-50 font-medium border-l-4 border-l-blue-500' : ''}`}
+              >
+                {option}
+              </div>
+            ))
+          ) : (
+            <div className="px-3 py-2 text-sm text-gray-500">
+              No items found
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 const StationeryRequestForm = () => {
   const stationeryOptions =
   {
-    Standard: ["ERASERS (Nos.)", "SHARPENERS (Nos.)", "POST IT PAD SMALL - ALL COLOURS (Pads)", "WHITENER PEN (Nos.)", "PUNCHING MACHINE DP 600 (Nos.)",],
+    Standard: ["CALCULATOR (Nos.)", "SKETCH PENS (ALL COLOURS) (Pkts.)", "SCRIBBLING PADS NOS 5 - PLANE (Nos.)", "SCRIBBLING PADS NOS 6 - PLANE (Nos.)", "SCRIBBLING PADS NOS 7 - PLANE (Nos.)", "PEN STAND (Nos.)", "FEVISTICK BIG (Nos.)", "PLASTIC SCALE (Nos.)", "CUTTER - SMALL (Nos.)", "CD MARKER PENS (Nos.)", "HIGH LIGHTERS (GREEN) (Nos.)", "JUM CLIP - SMALL (Pkts.)", "BINDING CLIPS - 15MM (Pkts.)", "PIN REMOVER SR 100 (Nos.)", "STAPLER SMALL (Nos.)", "STAPLER PINS SMALL (Nos.)", "PEN BLUE (Nos.)", "PEN BLACK (Nos.)", "PEN RED (Nos.)", "PENCIL (Nos.)", "ERASERS (Nos.)", "SHARPENERS (Nos.)", "POST IT PAD SMALL - ALL COLOURS (Pads)", "WHITENER PEN (Nos.)", "PUNCHING MACHINE DP 600 (Nos.)", "DIARY NOTE BOOK", "STEEL WATER BOTTELS (Nos.)"],
     Projects:
       [
-        "FEVISTICK BIG (Nos.)", "PLASTIC SCALE (Nos.)", "CUTTER - SMALL (Nos.)", "CD MARKER PENS (Nos.)", "HIGH LIGHTERS (GREEN) (Nos.)"
+        "SCIENTIFIC CALCULATOR (Nos.)", "NOTICE BOARD PINS (Pkts.)", "SKETCH PENS (ALL COLOURS) (Pkts.)", "STABILO PENs (Pkts.)", "SCRIBBLING PADS NOS 5 - PLANE (Nos.)", "SCRIBBLING PADS NOS 6 - PLANE (Nos.)", "SCRIBBLING PADS NOS 7 - PLANE (Nos.)", "PEN STAND (Nos.)", "FEVISTICK BIG (Nos.)", "PLASTIC SCALE (Nos.)", "CUTTER - SMALL (Nos.)", "CD MARKER PENS (Nos.)", "HIGH LIGHTERS (GREEN) (Nos.)", "JUM CLIP - SMALL (Pkts.)", "BINDING CLIPS - 15MM (Pkts.)", "PIN REMOVER SR 100 (Nos.)", "STAPLER SMALL (Nos.)", "STAPLER PINS SMALL (Nos.)", "PEN BLUE (Nos.)", "PEN BLACK (Nos.)", "PEN RED (Nos.)", "GEL PEN BLUE (Nos.)", "GEL PEN BLACK (Nos.)", "PENCIL (Nos.)", "ERASERS (Nos.)", "SHARPENERS (Nos.)", "POST IT PAD SMALL - ALL COLOURS (Pads)", "POST IT PAD - MEDIUM (Pads)", "WHITENER PEN (Nos.)", "PUNCHING MACHINE DP 600 (Nos.)", "DIARY NOTE BOOK", "STEEL WATER BOTTELS (Nos.)"
       ],
-
   };
-  const stationeryItems = [
-    "CALCULATOR (Nos.)", "JUM CLIP - SMALL (Pkts.)", "BINDING CLIPS - 15MM (Pkts.)", "PIN REMOVER SR 100 (Nos.)", "STAPLER SMALL (Nos.)", "STAPLER PINS SMALL (Nos.)", "PEN BLUE (Nos.)", "PEN BLACK (Nos.)", "PEN RED (Nos.)", "PENCIL (Nos.)", "ERASERS (Nos.)", "SHARPENERS (Nos.)", "POST IT PAD SMALL - ALL COLOURS (Pads)", "WHITENER PEN (Nos.)", "PUNCHING MACHINE DP 600 (Nos.)", "DIARY NOTE BOOK", "STEEL WATER BOTTLES(Nos.)"
-  ];
+  // const stationeryItems = [
+  //   "CALCULATOR (Nos.)", "JUM CLIP - SMALL (Pkts.)", "BINDING CLIPS - 15MM (Pkts.)", "PIN REMOVER SR 100 (Nos.)", "STAPLER SMALL (Nos.)", "STAPLER PINS SMALL (Nos.)", "PEN BLUE (Nos.)", "PEN BLACK (Nos.)", "PEN RED (Nos.)", "PENCIL (Nos.)", "ERASERS (Nos.)", "SHARPENERS (Nos.)", "POST IT PAD SMALL - ALL COLOURS (Pads)", "WHITENER PEN (Nos.)", "PUNCHING MACHINE DP 600 (Nos.)", "DIARY NOTE BOOK", "STEEL WATER BOTTLES(Nos.)"
+  // ];
 
-  const [userToken, setToken] = useState(() => {
+  const [userToken, setToken] = useState(() => 
+  {
     return JSON.parse(localStorage.getItem('userInfo')) || {};
   });
   // Initialize form data with user information from token
@@ -34,11 +240,35 @@ const StationeryRequestForm = () => {
     items: [{ stationary: "", quantity: "", remarks: "" }],
   });
 
+  const [backendStationeryItems, setBackendStationeryItems] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState(""); // "submit", "draft", or "error"
   const [errors, setErrors] = useState({});
   const [attempted, setAttempted] = useState(false);
   const navigate = useNavigate();
+
+  const getStatStoreDropdown = async () => 
+  {
+    // alert(userToken.token);
+    try {
+      const getStatStore = await fetch("http://127.0.0.1:8000/api/statstock", 
+      {
+        method: "GET",
+        headers: 
+        {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          Authorization: `Bearer ${userToken.token}`
+        }
+      })
+      const getData = await getStatStore.json();
+      setBackendStationeryItems(getData.data)
+    }
+    catch (error) {
+      console.error("Error In Fetching Data");
+    }
+  }
+
 
   // Set only today's date when form loads, clear localStorage on refresh
   useEffect(() => {
@@ -56,6 +286,7 @@ const StationeryRequestForm = () => {
     const today = new Date();
     const formattedDate = today.toISOString().split('T')[0];
     setFormData(prev => ({ ...prev, date: formattedDate }));
+    getStatStoreDropdown();
   }, []);
 
   const handleBack = () => {
@@ -110,7 +341,8 @@ const StationeryRequestForm = () => {
     setFormData(prev => ({ ...prev, request_for: value }));
 
     // Clear the error for this field if it exists
-    if (errors.request_for) {
+    if (errors.request_for) 
+    {
       setErrors(prev => {
         const newErrors = { ...prev };
         delete newErrors.request_for;
@@ -158,7 +390,6 @@ const StationeryRequestForm = () => {
   const handleReset = () => {
     const today = new Date();
     const formattedDate = today.toISOString().split('T')[0];
-
     setFormData({
       date: formattedDate,
       request_for: "",
@@ -171,7 +402,6 @@ const StationeryRequestForm = () => {
     });
     setErrors({});
     setAttempted(false);
-
     // Clear the saved draft from localStorage
     localStorage.removeItem('stationeryFormDraft');
   };
@@ -179,7 +409,6 @@ const StationeryRequestForm = () => {
   const handleSaveAsDraft = () => {
     // Save form data to localStorage
     localStorage.setItem('stationeryFormDraft', JSON.stringify(formData));
-
     // Show the draft modal
     setModalType("draft");
     setShowModal(true);
@@ -199,7 +428,6 @@ const StationeryRequestForm = () => {
     }
     // Filter out any empty items before submission
     const filteredItems = formData.items.filter(item => item.stationary && item.quantity);
-
     // If no valid items remain after filtering, show an error
     if (filteredItems.length === 0) {
       Swal.fire({
@@ -209,7 +437,6 @@ const StationeryRequestForm = () => {
       });
       return;
     }
-
     // Create a copy of formData with filtered items
     const submissionData = {
       ...formData,
@@ -218,7 +445,7 @@ const StationeryRequestForm = () => {
     // Show confirmation dialog and wait for user response
     const result = await Swal.fire({
       title: 'Are you sure?',
-      text: 'Do you want to approve this stationery request?',
+      text: 'you want to go ahead with the stationery request?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Yes',
@@ -243,17 +470,18 @@ const StationeryRequestForm = () => {
         Swal.fire({
           icon: 'success',
           title: 'Success!',
-          text: data.success || 'Data stored successfully.',
+          text: 'Request Raised Successfully',
         });
+        navigate('/participants');
       } else {
         Swal.fire({
           icon: 'error',
-          title: 'Submission Failed',
+          title: 'Stationery Request Submission Failed',
           text: data.message || 'Something went wrong on the server.',
         });
       }
     } catch (error) {
-      console.error('Error in Storing Data', error);
+      console.error('Error in Requesting Stationery', error);
       Swal.fire({
         icon: 'error',
         title: 'Network Error',
@@ -273,7 +501,8 @@ const StationeryRequestForm = () => {
     }
 
     // Highlighted fields are date, name, email, emp_id
-    if (['date', 'name', 'email', 'emp_id'].includes(fieldName)) {
+    if (['date', 'name', 'email', 'emp_id'].includes(fieldName)) 
+    {
       return highlightedInputStyle;
     }
 
@@ -282,8 +511,7 @@ const StationeryRequestForm = () => {
 
   const Modal = ({ onClose }) => {
     const hasErrors = modalType === "error";
-    const isDraft = modalType === "draft";
-
+    const isDraft   = modalType === "draft";
     return (
       <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
         <div className="bg-white p-4 rounded-md max-w-md w-full text-center">
@@ -332,7 +560,7 @@ const StationeryRequestForm = () => {
           <div className="p-2">
             <div className="flex justify-between items-center">
               <div className="flex items-center">
-                <img src="./quote4.png" alt="Logo" className="mr-4 w-40 h-12 rounded-lg" />
+                <img src="./quote6.png" alt="Logo" className="mr-4 w-60 h-12 rounded-lg" />
               </div>
               <div className="flex-grow flex justify-center">
                 {/* Heading inside a blue box */}
@@ -575,7 +803,6 @@ const StationeryRequestForm = () => {
                 </div>
               </div>
 
-              {/* Stationery Items Section - Reduced Width */}
               <div className="mt-3 mx-6">
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-indigo-800 font-bold text-base">
@@ -590,36 +817,43 @@ const StationeryRequestForm = () => {
                   </button>
                 </div>
 
-                <div className="bg-blue-600 text-white grid grid-cols-2 p-1.5 rounded-t-lg text-sm font-medium">
-                  <div className="font-bold pr-5 border-r-2 border-white">Stationery Item</div>
-                  <div className="font-bold px-2">Quantity</div>
+                {/* Table Header */}
+                <div className={`bg-blue-600 text-white grid ${userToken.Is_Employee !== 0 ?
+                  "grid-cols-10" : // Employee: Always show Action column
+                  (formData.request_for === "Standard" || formData.request_for === "Projects") ?
+                    "grid-cols-8" : // HR Standard/Projects: Only Item + Quantity
+                    "grid-cols-10" // HR Other: Show all columns
+                  } p-1.5 rounded-t-lg text-sm font-medium`}>
+                  <div className="col-span-4 font-bold pr-5 border-r-2 border-white">Stationery Item</div>
+                  <div className="col-span-4 font-bold px-2 border-r-2 border-white">Quantity</div>
+                  {/* Show Action column for Employees OR HR with "Other" request */}
+                  {(userToken.Is_Employee !== 0 || formData.request_for === "Other") && (
+                    <div className="col-span-2 font-bold px-2 text-center">Action</div>
+                  )}
                 </div>
 
                 {userToken.Is_Employee !== 0 ? (
+                  // FOR EMPLOYEE, STORES, AND COMMON USER (1, 2, 3)
                   <div className="max-h-36 overflow-y-auto border rounded-b-md">
                     {formData.items.map((item, index) => (
-                      <div key={index} className="grid grid-cols-2 border-b border-gray-300 p-1">
-                        <div className="pr-2 border-r-2 border-gray-300">
-                          <select
-                            name="stationary"
+                      <div key={index} className="grid grid-cols-10 border-b border-gray-300 p-1 bg-blue-50">
+                        <div className="col-span-4 pr-2 border-r-2 border-gray-300">
+                          <SearchableSelect
+                            options={backendStationeryItems.map(item => item.MAT)}
                             value={item.stationary}
-                            onChange={(e) => handleItemChange(e, index)}
-                            className={errors.items && attempted ? errorInputStyle : inputStyle}
-                          >
-                            <option value="">Select</option>
-                            <option value="Notebook">Notebook</option>
-                            <option value="Pen">Pen</option>
-                            <option value="Folder">Folder</option>
-                            <option value="Marker">Marker</option>
-                          </select>
+                            onChange={(value) => handleItemChange({ target: { name: 'stationary', value } }, index)}
+                            placeholder="Search stationery items..."
+                            error={errors.items && attempted}
+                            className="bg-blue-50 border-2 border-blue-500 focus:bg-blue-100 focus:border-blue-600 shadow-sm"
+                          />
                         </div>
 
-                        <div className="flex items-center px-2">
+                        <div className="col-span-4 px-2 border-r-2 border-gray-300">
                           <select
                             name="quantity"
                             value={item.quantity}
                             onChange={(e) => handleItemChange(e, index)}
-                            className={`${errors.items && attempted ? errorInputStyle : inputStyle} flex-grow`}
+                            className={`${errors.items && attempted ? errorInputStyle : 'w-full border-2 border-blue-500 rounded-full p-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-600 bg-blue-50 focus:bg-blue-100 shadow-sm'} flex-grow`}
                           >
                             <option value="">Qty</option>
                             {(userToken.Is_Employee === 1 || userToken.Is_Employee === 2
@@ -633,39 +867,52 @@ const StationeryRequestForm = () => {
                               </option>
                             ))}
                           </select>
+                        </div>
 
-                          {formData.items.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveItem(index)}
-                              className="text-red-600 ml-2"
-                            >
-                              <HiTrash className="w-4 h-4" />
-                            </button>
-                          )}
+                        {/* Action column - Always visible for employees */}
+                        <div className="col-span-2 flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveItem(index)}
+                            disabled={formData.items.length === 1}
+                            className={`p-2 rounded transition-colors ${formData.items.length === 1
+                              ? 'text-gray-400 cursor-not-allowed bg-gray-100'
+                              : 'text-red-600 hover:text-red-800 hover:bg-red-50'
+                              }`}
+                            title={formData.items.length === 1 ? "Cannot delete the only item" : "Remove item"}
+                          >
+                            <HiTrash className="w-5 h-5" />
+                          </button>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
+                  // FOR HR (0)
                   <>
                     <div className="max-h-60 overflow-y-auto">
                       {(formData.request_for === "Standard" || formData.request_for === "Projects") ? (
+                        // HR: Standard/Projects - Only Item + Quantity (NO Action column)
                         <div className="max-h-98 overflow-y-auto border rounded-b-md">
                           {stationeryOptions[formData.request_for].map((itemName, index) => (
                             <div
                               key={index}
-                              className="grid grid-cols-2 items-center border-b border-gray-300 py-[-5px] px-5 text-[13px]"
+                              className="grid grid-cols-8 items-center border-b border-gray-300 py-2 px-3 text-sm bg-white"
                             >
-                              <div className="text-gray-700">{itemName}</div>
-                              <div>
+                              {/* Stationery Item */}
+                              <div className="col-span-4 pr-3">
+                                <div className="w-full h-[35px] px-3 py-2 text-gray-700 bg-white border-2 border-blue-500 rounded-full flex items-center text-sm font-medium shadow-sm focus-within:border-blue-600">
+                                  {itemName}
+                                </div>
+                              </div>
+
+                              {/* Quantity Select */}
+                              <div className="col-span-4 px-2">
                                 <select
                                   name={`quantity-${index}`}
-                                  value=
-                                  {
+                                  value={
                                     formData.items.find(i => i.stationary === itemName)?.quantity || ""
                                   }
-
                                   onChange={(e) => {
                                     const value = e.target.value;
                                     let updatedItems = [...formData.items];
@@ -673,11 +920,11 @@ const StationeryRequestForm = () => {
                                       i => i.stationary === itemName
                                     );
 
-                                    if (value) { // Only add/update if a value is selected
+                                    if (value) {
                                       if (existingIndex >= 0) {
                                         updatedItems[existingIndex] = {
                                           ...updatedItems[existingIndex],
-                                          stationary: itemName, // Ensure stationary is set
+                                          stationary: itemName,
                                           quantity: value,
                                         };
                                       } else {
@@ -688,45 +935,42 @@ const StationeryRequestForm = () => {
                                         });
                                       }
                                     } else if (existingIndex >= 0) {
-                                      // Remove the item if quantity is empty/unselected
                                       updatedItems.splice(existingIndex, 1);
                                     }
 
                                     setFormData(prev => ({ ...prev, items: updatedItems }));
                                   }}
-                                  className={`${inputStyle} w-full h-[27px] text-[8px] px-1`}>
-                                  <option value="">Select</option>
-                                  <option value="0">0</option>
-                                  <option value="1">1</option>
+                                  className="w-full h-[35px] px-3 py-2 text-sm border-2 border-blue-500 rounded-full bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-600 shadow-sm"
+                                >
+                                  <option value="" className="text-sm">Select</option>
+                                  <option value="0" className="text-sm">0</option>
+                                  <option value="1" className="text-sm">1</option>
                                 </select>
                               </div>
-
+                              {/* No Action column for Standard/Projects */}
                             </div>
                           ))}
                         </div>
-                      ) : (
+                      ) : formData.request_for === "Other" ? (
+                        // HR: Other - Show all columns including Action
                         <div className="max-h-36 overflow-y-auto border rounded-b-md">
                           {formData.items.map((item, index) => (
                             <div
                               key={index}
-                              className="grid grid-cols-2 items-center border-b border-gray-300 py-[2px] px-2 text-[10px]">
-                              <div className="pr-2 border-r border-gray-300">
-                                <select
-                                  name="stationary"
+                              className="grid grid-cols-10 items-center border-b border-gray-300 py-[2px] px-2 text-[10px] bg-white"
+                            >
+                              <div className="col-span-4 pr-2 border-r border-gray-300">
+                                <SearchableSelect
+                                  options={backendStationeryItems.map(item => item.MAT)}
                                   value={item.stationary}
-                                  onChange={(e) => handleItemChange(e, index)}
-                                  className={`${errors.items && attempted ? errorInputStyle : inputStyle} h-[28px] text-[8px] px-1 w-full`}
-                                >
-                                  <option value="">Select item</option>
-                                  {stationeryItems.map((itemName, i) => (
-                                    <option key={i} value={itemName}>
-                                      {itemName}
-                                    </option>
-                                  ))}
-                                </select>
+                                  onChange={(value) => handleItemChange({ target: { name: 'stationary', value } }, index)}
+                                  placeholder="Search items..."
+                                  error={errors.items && attempted}
+                                  className="h-[28px] text-[8px] px-1 bg-white border-2 border-blue-500 focus:bg-white focus:border-blue-600 shadow-sm"
+                                />
                               </div>
 
-                              <div className="flex items-center pl-2">
+                              <div className="col-span-4 pl-2 border-r border-gray-300">
                                 <input
                                   type="number"
                                   name="quantity"
@@ -735,17 +979,77 @@ const StationeryRequestForm = () => {
                                   max={10}
                                   value={item.quantity || ''}
                                   onChange={(e) => handleItemChange(e, index)}
-                                  className={`${inputStyle} h-[26px] text-[10px] px-1 w-full`}
+                                  className="h-[26px] text-[10px] px-1 w-full border-2 border-blue-500 rounded-full bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-600 shadow-sm"
                                 />
-                                {formData.items.length > 1 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveItem(index)}
-                                    className="text-red-600 ml-1"
-                                  >
-                                    <HiTrash className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
+                              </div>
+
+                              <div className="col-span-2 flex items-center justify-center">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveItem(index)}
+                                  disabled={formData.items.length === 1}
+                                  className={`p-2 rounded transition-colors ${formData.items.length === 1
+                                    ? 'text-gray-400 cursor-not-allowed bg-gray-100'
+                                    : 'text-red-600 hover:text-red-800 bg-blue-100 hover:bg-blue-200'
+                                    }`}
+                                  title={formData.items.length === 1 ? "Cannot delete the only item" : "Remove item"}
+                                >
+                                  <HiTrash className="w-5 h-5" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        // HR: Default case - Show all columns
+                        <div className="max-h-36 overflow-y-auto border rounded-b-md">
+                          {formData.items.map((item, index) => (
+                            <div
+                              key={index}
+                              className="grid grid-cols-10 items-center border-b border-gray-300 py-2 px-2 bg-white"
+                            >
+                              <div className="col-span-4 pr-2 border-r border-gray-300">
+                                <select
+                                  name="stationary"
+                                  value={item.stationary}
+                                  onChange={(e) => handleItemChange(e, index)}
+                                  className={`${errors.items && attempted ? errorInputStyle : 'h-[32px] text-sm px-3 w-full border-2 border-blue-500 rounded-full bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-600 shadow-sm'}`}
+                                >
+                                  <option value="" className="text-sm">Select item</option>
+                                  {stationeryItems.map((itemName, i) => (
+                                    <option key={i} value={itemName} className="text-sm">
+                                      {itemName}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div className="col-span-4 pl-2 border-r border-gray-300">
+                                <input
+                                  type="number"
+                                  name="quantity"
+                                  placeholder="Qty"
+                                  min={1}
+                                  max={10}
+                                  value={item.quantity || ''}
+                                  onChange={(e) => handleItemChange(e, index)}
+                                  className="h-[32px] text-sm px-3 w-full border-2 border-blue-500 rounded-full bg-blue-50 focus:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-600 shadow-sm"
+                                />
+                              </div>
+
+                              <div className="col-span-2 flex items-center justify-center">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveItem(index)}
+                                  disabled={formData.items.length === 1}
+                                  className={`p-2 rounded transition-colors ${formData.items.length === 1
+                                    ? 'text-gray-400 cursor-not-allowed bg-gray-100'
+                                    : 'text-red-600 hover:text-red-800 hover:bg-red-50'
+                                    }`}
+                                  title={formData.items.length === 1 ? "Cannot delete the only item" : "Remove item"}
+                                >
+                                  <HiTrash className="w-4.5 h-4.5" />
+                                </button>
                               </div>
                             </div>
                           ))}
