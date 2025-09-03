@@ -13,9 +13,10 @@ const ManpowerForm = () =>
     return JSON.parse(localStorage.getItem('userInfo')) || {};
   });
   const [attempted, setAttempted] = useState(false);
-  const [data,setData]=useState([]);
-  const [errors, setErrors] = useState({});
-  const [formData, setFormData] = useState({
+  const [data     , setData]=useState([]);
+  const [errors   ,  setErrors] = useState({});
+
+  const [formData , setFormData] = useState({
     loc: "",
     caseid: "",
     tdate: new Date().toISOString().split("T")[0],
@@ -37,6 +38,7 @@ const ManpowerForm = () =>
     job_descp: "",
     remarks: "",
   });
+
   const Token = JSON.parse(localStorage.getItem('userInfo'));
   const [plantOptions, setPlantOptions] = useState([]);
   const [deptList, setDeptList] = useState([]);
@@ -52,7 +54,8 @@ const ManpowerForm = () =>
   {
       const { name, value } = e.target;
       const newErrors = { ...errors };
-      const tempFormData = {
+      const tempFormData = 
+      {
         ...formData,
         [name]: value,
       };
@@ -73,7 +76,7 @@ const ManpowerForm = () =>
     setErrors(newErrors);
   } else {
     setErrors((prev) => {
-      const newErr = { ...prev };
+      const newErr = {...prev};
       delete newErr.req_pers;
       return newErr;
     });
@@ -90,7 +93,9 @@ const ManpowerForm = () =>
     if (Array.isArray(employs.data)) 
       {
         setplantCodeEmps(employs.data);
-      } else {
+      } 
+      else 
+      {
         console.error("Expected array but got:", employs.data);
         setplantCodeEmps([]); // fallback to empty array
       }
@@ -99,8 +104,7 @@ const ManpowerForm = () =>
    {
       try
       {
-       const response = await axios.get('http://127.0.0.1:8000/api/manpower-upload-get'
-        ,
+       const response = await axios.get('http://127.0.0.1:8000/api/manpower-upload-get',
         {
           headers:
             {
@@ -119,8 +123,6 @@ const ManpowerForm = () =>
         console.error("Data is not in the Array Format here---");
       }
     }
-
-
   useEffect(() => 
   {
     axios
@@ -134,12 +136,12 @@ const ManpowerForm = () =>
         console.error("Failed to fetch plant data", err);
       });
   }, []);
-
   useEffect(() => 
   {
   const fetchDeptAndDesg = async () => 
   {
-    try {
+    try 
+    {
       const response = await axios.get('http://127.0.0.1:8000/api/dept', 
       {
         headers: 
@@ -189,12 +191,14 @@ const ManpowerForm = () =>
         setUserDetailsFetched(true); // Make sure the form still loads even if API fails
       });
   }, []);
-
-const handleChange = async (e) => {
-  const { name, value } = e.target;
-  // Clear error for this field when user starts typing
-  if (errors[name]) {
-    setErrors((prev) => {
+const handleChange = async (e) => 
+{
+  const {name,value} = e.target;
+  //Clear Error for this field when user starts typing
+  if (errors[name]) 
+  {
+    setErrors((prev) =>
+    {
       const newErrors = { ...prev };
       delete newErrors[name];
       return newErrors;
@@ -208,30 +212,35 @@ const handleChange = async (e) => {
   // For loc change: fetch caseid as before
   if (name === "loc") {
     setJobRows([]);
-    if (value.trim() === "") {
-      setFormData((prev) => ({
+    if (value.trim() === "") 
+    {
+      setFormData((prev) => 
+      ({
         ...prev,
         caseid: "",
       }));
       return;
     }
-    try {
+    try 
+    {
       const response = await axios.post(
         "http://127.0.0.1:8000/api/fetch-gpnum",
-        { plant: value },
+        { plant:value},
         {
-          headers: {
+          headers: 
+         {
             "Content-Type": "application/json",
             Accept: "application/json",
             Authorization: `Bearer ${userToken.token}`,
           },
         }
       );
-      setFormData((prev) => ({
+      setFormData((prev)=>({
         ...prev,
         caseid: response.data || "",
       }));
-    } catch (err) {
+    } catch (err) 
+    {
       console.error("Error fetching case ID:", err);
       setFormData((prev) => ({
         ...prev,
@@ -239,11 +248,11 @@ const handleChange = async (e) => {
       }));
     }
   }
-
   // For req_pers or loc or jobtype change — run validation
   if (name === "req_pers" || name === "loc" || name === "jobtype") {
     // Build a temporary formData to reflect the latest change
-    const tempFormData = {
+    const tempFormData = 
+   {
       ...formData,
       [name]: value,
     };
@@ -272,10 +281,12 @@ const handleChange = async (e) => {
     setErrors(newErrors);
   }
   // Update jobRows for req_pers
-  if (name === "req_pers") {
+  if (name === "req_pers") 
+  {
     const count = parseInt(value);
     const baseCaseid = formData.caseid;
-    if (count === 0 || isNaN(count)) {
+    if (count === 0 || isNaN(count)) 
+    {
       setJobRows([]);
     } else {
       const rows = Array.from({ length: count }, (_, idx) => ({
@@ -288,7 +299,8 @@ const handleChange = async (e) => {
     }
   }
   // Update jobRows for jobtype change
-  if (name === "jobtype") {
+  if (name === "jobtype") 
+  {
     setJobRows((prevRows) =>
       prevRows.map((row) => ({
         ...row,
@@ -301,7 +313,7 @@ const handleChange = async (e) => {
   {
     setJobRows((prevRows) =>
       prevRows.map((row, idx) =>
-        idx === index ? { ...row, requiredDate:dateValue} : row
+        idx === index ? {...row,requiredDate:dateValue} : row
       )
     );
     // Clear job dates error if all dates are filled
@@ -355,14 +367,16 @@ const handleChange = async (e) => {
   }
   // ✅ New validation for Required Persons based on Plant + Designation from `data`
   const matchedRow = data.find(
-    row => row.Plant_code === formData.loc.slice(0,4) && row.Designation.trim() === formData.jobtype.trim()
+    row => row.Plant_code.slice(0,4) === formData.loc.slice(0,4) && row.Designation.trim() === formData.jobtype.trim()
   );
-  if (matchedRow) {
+  if (matchedRow) 
+    {
     console.log(matchedRow);
     const totalReq = parseInt(matchedRow.Total_Requirement || "0", 10);
     console.log(totalReq);
     const enteredReq = parseInt(formData.req_pers || "0", 10);
-    if (enteredReq > totalReq) {
+    if (enteredReq > totalReq) 
+    {
       newErrors.req_pers = `Only ${totalReq} position(s) allowed for this Job Title at selected Plant`;
     }
   }
@@ -370,7 +384,7 @@ const handleChange = async (e) => {
   return Object.keys(newErrors).length === 0;
 };
 
-  const handleSubmit = async (e) => {
+const handleSubmit = async (e) => {
   e.preventDefault();
   setAttempted(true); // Mark that submission was attempted
   const isValid = validateForm(); // Re-enable validation
@@ -473,7 +487,6 @@ const getFieldClass = (fieldName) =>
   {
     navigate(-1); // Goes back to the previous route
   };
-
 return (
     <div className="max-w-full p-4 mx-auto mt-1 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg shadow-lg page-container page-border-blue">
       {/* Header with Title and Back Button */}
@@ -498,7 +511,7 @@ return (
         {/* Card 1: Location, Case ID, Date, Requestor, Requestor Email */}
       <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100">
           {/* Row 1: Location / Case ID / Date */}
-        <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
+        <h1 className = "text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
           Basic Information:
         </h1>
           <div className="flex flex-wrap mb-4 -mx-2">
@@ -509,11 +522,12 @@ return (
                 <select
                   name="loc"
                   value={formData.loc}
-                 onChange={(e) => {
-                    handleChange(e);
-                    plantCodeemployees(e.target.value);
-                  }}
-                  className={getFieldClass("loc")}
+                  onChange={(e) => 
+                    {
+                      handleChange(e);
+                      plantCodeemployees(e.target.value);
+                    }}
+                   className={getFieldClass("loc")}
                   >
                   <option value="">Select Plant</option>
                   {plantOptions.map((plant, idx) => (
@@ -522,9 +536,9 @@ return (
                     </option>
                   ))}
                 </select>
-              {attempted && errors.loc && (
-                <div className="mt-1 text-xs text-red-500">Please Select Plant Location</div>
-              )}
+                {attempted && errors.loc && (
+                  <div className="mt-1 text-xs text-red-500">Please Select Plant Location</div>
+                )}
             </div>
               <div className="w-full px-2 sm:w-1/4">
                 <label className="block mb-1 font-medium text-sm text-blue-800">
@@ -625,8 +639,8 @@ return (
                 Required for Job Title <span className="text-red-600">*</span>
               </label>
               <select
-                name="jobtype"
-                value={formData.jobtype}
+                name = "jobtype"
+                value = {formData.jobtype}
                 onChange={handleChange}
                 className={getFieldClass("jobtype")}>
                <option value="">Select Job title</option>
@@ -795,7 +809,7 @@ return (
           <div className="flex flex-wrap mb-4 -mx-2">
             <div className="w-full px-2 sm:w-1/2">
               <label className="block mb-1 text-blue-800 text-sm">
-                Technical Skills: <span className="text-red-600">*</span>
+                 Technical Skills: <span className="text-red-600">*</span>
               </label>
               <textarea
                  name="tecskill"
@@ -803,7 +817,7 @@ return (
                  value={formData.tecskill}
                  onChange={handleChange}
                  rows="2"
-                maxLength="500"
+                 maxLength="500"
                  className={getFieldClass("tecskill")}></textarea>
                   {errors.tecskill && attempted && (
                     <div className="mt-1 text-xs text-red-500">Please Enter Technical Skills</div>
@@ -820,7 +834,7 @@ return (
                 value={formData.soft_skill}
                 onChange={handleChange}
                 rows="2"
-              maxLength="500"
+                maxLength="500"
                 className = {getFieldClass("soft_skill")}></textarea>
                 {errors.soft_skill && attempted && (
                   <div className="mt-1 text-xs text-red-500">Please Enter Soft Skills</div>

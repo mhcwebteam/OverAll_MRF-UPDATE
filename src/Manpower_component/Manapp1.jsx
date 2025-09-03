@@ -44,7 +44,7 @@ function Manapp({caseId})
     approve: "",
     hodremarks: "",
   });
-  console.log(formData.STATUS);
+  console.log(formData);
 
   const [currentTask, setCurrentTask] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -230,8 +230,6 @@ const manPowerCloseStatus = async () => {
     reverseButtons: true,
   });
 
-  
-
   // Determine approve or reject based on user's choice
   const isApprove  = result.isConfirmed;
   const actionText = isApprove ? 'Approve' : 'Reject';
@@ -246,6 +244,7 @@ const manPowerCloseStatus = async () => {
       department: formData.DEPT,
       loc: formData.PLANT,
     };
+    console.log('paylod:',payload);
     // Choose endpoint based on currentTask
     let endpoint;
     let role;
@@ -304,16 +303,18 @@ const manPowerCloseStatus = async () => {
         text: response.data?.message || 'Something went wrong on the server.',
       });
     }
-  } catch (error) {
+  } 
+  catch (error) 
+  {
     console.error('Error submitting form:', error);
     setModalType("error");
     setShowModal(true);
-  } finally {
-    setIsLoading(false);
   }
+   finally 
+   {
+    setIsLoading(false);
+   }
 };
-
-
   // Handle back navigation
   const handleBack = () => {
     navigate(-1);
@@ -606,8 +607,6 @@ const manPowerCloseStatus = async () => {
 {/**********************************************End Of Job Requisition Details:******************************/}
 
 
-
-
 {/***********************************************Start Required Skills:*****************************************************/}
      <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100 !mb-4">
           <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
@@ -721,14 +720,17 @@ const manPowerCloseStatus = async () => {
           <tbody>
             <tr className="border-t">
               <td className="px-4 py-3 text-center text-gray-700 text-sm">
-                {formData.SNO}
+               1
               </td>
               <td className="px-4 py-3 text-center text-gray-700 text-sm">
                 {formData.JOB_TIT}
               </td>
               <td className="px-4 py-3 text-center text-gray-700 text-sm">
-                {formData.REQ_BY_DT}
+                {formData.REQ_BY_DT
+                  ? new Date(formData.REQ_BY_DT).toLocaleDateString("en-GB") // dd/mm/yyyy
+                  : ""}
               </td>
+
             </tr>
           </tbody>
         </table>

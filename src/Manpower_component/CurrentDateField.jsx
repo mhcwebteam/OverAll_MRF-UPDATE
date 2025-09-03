@@ -12,7 +12,7 @@ const CurrentDateField = ({ name = "date", label = "Date" }) => {
   const currentDate = getCurrentDate();
   return (
     <div className="w-full">
-      <label className="block mb-1 text-blue-800">{label}</label>
+      <label className="block mb-1 font-medium text-sm text-blue-800">{label}</label>
       <input
         type="text"
         name={name}

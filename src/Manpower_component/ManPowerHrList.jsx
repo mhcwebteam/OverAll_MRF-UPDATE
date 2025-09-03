@@ -272,19 +272,23 @@ const validateForm = () =>
   }
   if (form.status === 'Joined') 
   {
-    if (!form.EMPID?.trim()) newErrors.EMPID = 'Please Enter EMP_ID';
+    if (!form.EMPID?.trim())    newErrors.EMPID    = 'Please Enter EMP_ID';
+    if (!form.joinDate?.trim()) newErrors.joinDate = 'Please Enter Joined Date';
   }
   if (form.status === 'WIP') 
   {
     if (!form.extendedDate) newErrors.extendedDate = 'Please Select Extended Date';
   }
-  if (form.status === 'Transfer') 
+  if(form.status){
+    if (!form.comments?.trim()) newErrors.comments       = 'Please Enter Comments';
+ if (form.status === 'Transfer') 
   {
     if (!form.EMPID?.trim()) newErrors.EMPID             = 'Please Enter EMP_ID';
     if (!form.currPlant) newErrors.currPlant             = 'Please Enter Current Plant';
     if (!form.transferDate) newErrors.transferDate       = 'Please Select Transfer Date';
-    if (!form.comments?.trim()) newErrors.comments       = 'Please Enter Comments';
   }
+  }
+ 
   setErrors(newErrors);
   return Object.keys(newErrors).length === 0;
 };
@@ -507,59 +511,316 @@ const filteredHistory = Array.isArray(historyData)
   ];
   return (
 <>
- {/*-------------------------------------History Modal here data in Table here ---------------------------------------*/}
-<Dialog open={open} handler={setOpen} size="lg" className="rounded-2xl shadow-xl">
- <DialogHeader className="p-0 rounded-t-2xl overflow-hidden">
-      <div className="relative w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 px-4 py-2 flex items-center justify-between">
-        {/* Title */}
-        <h3 className="text-lg font-semibold text-white font-inter">
-          {`MRF Status - (${historyData[0]?.child_caseid || ''})`}
-        </h3>
-        {/* Download Button */}
-        <button
-          onClick={exportToExcel}
-          className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-lg text-sm font-medium mr-2"
-        >
-          ⬇ Download Excel
-        </button>
-        {/* Close Button */}
-        <button
+{/*-------------------------------------History Modal with Filters in Table---------------------------------------*/}
+<Dialog open={open} handler={setOpen} size="xl" className="rounded-3xl shadow-2xl border-0 backdrop-blur-sm bg-white/95">
+  {/* Animated Header */}
+  <DialogHeader className="p-0 rounded-t-3xl overflow-hidden">
+    <div className="relative w-full bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 px-8 py-6">
+      {/* Background Animation */}
+      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-transparent to-pink-600/20 animate-pulse"></div>
+      
+      <div className="relative flex items-center justify-between">
+        {/* Enhanced Title with Icon */}
+        <div className="flex items-center space-x-4">
+          <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+            <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-white font-inter tracking-wide">
+              MRF Status Dashboard
+            </h3>
+            <p className="text-white/80 text-xs font-medium">
+              Case ID: {historyData[0]?.child_caseid || 'N/A'}
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex items-center space-x-3">
+          {/* Enhanced Download Button */}
+          <button
+            onClick={exportToExcel}
+            className="group bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-105 flex items-center space-x-2"
+          >
+            <svg className="w-4 h-4 group-hover:animate-bounce" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
+            </svg>
+            <span className="text-xs">Export Excel</span>
+          </button>
+          
+          {/* Animated Close Button */}
+          <button
             onClick={() => {
-              //Reset EMPID and Current_Plant filters to 'All' (empty string)
-                setFilters(prev => ({
-                  ...prev,
-                  status:"",
-                  EMPID: "",
-                  Current_Plant: "",
-                }));
-              //Close the modal
+              setFilters(prev => ({
+                ...prev,
+                status: "",
+                EMPID: "",
+                Current_Plant: "",
+              }));
               setOpen(false);
             }}
-          className="text-white hover:text-red-200 text-3xl font-bold leading-none focus:outline-none">
-          &times;
-        </button>
+            className="group text-white hover:text-red-200 hover:bg-white/20 w-10 h-10 rounded-xl flex items-center justify-center text-2xl font-bold transition-all duration-300 hover:rotate-90 hover:scale-110"
+          >
+            <span className="group-hover:animate-spin">×</span>
+          </button>
+        </div>
       </div>
-    </DialogHeader>
- 
-  <DialogFooter className="border-t border-gray-200 px-1 py-2 bg-gray-50 rounded-b-2xl">
-   <Button
-      variant="text"
-      color="red"
-      onClick={() => {
-        //Reset EMPID and Current_Plant filters to 'All' (empty string)
-          setFilters(prev=>({
-            ...prev            ,
-            EMPID         : "" ,
-            Current_Plant : "" ,
+    </div>
+  </DialogHeader>
+
+  {/* Enhanced Table Container */}
+  <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 min-h-[400px]">
+    {/* Filter Stats Bar */}
+    <div className="px-8 py-4 bg-white/60 backdrop-blur-sm border-b border-white/20">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-6">
+          <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-semibold">
+            Total Records: {historyData.length}
+          </div>
+          <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-semibold">
+            Filtered: {historyData.filter((row) =>
+              (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
+              (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
+              (!filters.status || row.status === filters.status)
+            ).length}
+          </div>
+        </div>
+        
+        {/* Quick Clear Filters */}
+        {(filters.EMPID || filters.Current_Plant || filters.status) && (
+          <button
+            onClick={() => setFilters({ EMPID: "", Current_Plant: "", status: "" })}
+            className="text-red-600 hover:text-red-800 text-sm font-medium hover:bg-red-50 px-3 py-1 rounded-lg transition-all duration-200"
+          >
+            Clear All Filters
+          </button>
+        )}
+      </div>
+    </div>
+    
+    <div className="p-8 overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-white/20">
+        <div className="overflow-x-auto max-h-96 scrollbar-thin scrollbar-thumb-gradient scrollbar-track-transparent">
+          <table className="w-full border-collapse">
+            
+            {/* Enhanced Header Row */}
+            <thead className="bg-gradient-to-r from-slate-800 via-gray-800 to-slate-800 text-white sticky top-0 z-10">
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
+                  <div className="flex items-center space-x-2">
+                    <span className="w-5 h-5 bg-white/20 rounded-full flex items-center justify-center text-xs">#</span>
+                    <span>Index</span>
+                  </div>
+                </th>
+                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                    <span>Employee ID</span>
+                  </div>
+                </th>
+                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                    <span>Current Plant</span>
+                  </div>
+                </th>
+                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-purple-400 rounded-full"></div>
+                    <span>Status</span>
+                  </div>
+                </th>
+                <th className="px-4 py-3 text-left font-semibold text-sm">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
+                    <span>Date</span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            
+            {/* Enhanced Filter Row */}
+            <thead className="bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 sticky top-12 z-10">
+              <tr className="shadow-sm">
+                <th className="px-3 py-2 border-r border-gray-200"></th>
+                <th className="px-3 py-2 border-r border-gray-200">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="🔍 Search EMPID..."
+                      value={filters.EMPID}
+                      onChange={(e) =>
+                        setFilters(prev => ({ ...prev, EMPID: e.target.value }))
+                      }
+                      className="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/50 transition-all duration-300 bg-white/80 backdrop-blur-sm placeholder-gray-500"
+                    />
+                  </div>
+                </th>
+                <th className="px-4 py-3 border-r border-gray-200">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="🏭 Filter Plant..."
+                      value={filters.Current_Plant}
+                      onChange={(e) =>
+                        setFilters(prev => ({ ...prev, Current_Plant: e.target.value }))
+                      }
+                      className="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/50 transition-all duration-300 bg-white/80 backdrop-blur-sm placeholder-gray-500"
+                    />
+                  </div>
+                </th>
+                <th className="px-4 py-3 border-r border-gray-200">
+                  <select
+                    value={filters.status}
+                    onChange={(e) =>
+                      setFilters(prev => ({ ...prev, status: e.target.value }))
+                    }
+                    className="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/50 transition-all duration-300 bg-white/80 backdrop-blur-sm"
+                  >
+                    <option value="">📊 All Status</option>
+                    <option value="WIP">🔄 WIP</option>
+                    <option value="Joined">✅ Joined</option>
+                    <option value="Transfer">🔄 Transfer</option>
+                    <option value="Reverted">❌ Reverted</option>
+                  </select>
+                </th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            
+            {/* Enhanced Data Rows */}
+            <tbody className="bg-white/50 backdrop-blur-sm divide-y divide-gray-100">
+              {historyData
+                .filter((row) =>
+                  (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
+                  (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
+                  (!filters.status || row.status === filters.status)
+                )
+                .map((row, index) => (
+                  <tr key={index} className="group hover:bg-gradient-to-r hover:from-indigo-50 hover:via-blue-50 hover:to-purple-50 transition-all duration-300 hover:shadow-md hover:scale-[1.01] transform">
+                    <td className="px-4 py-3 text-gray-700 font-medium border-r border-gray-100 group-hover:text-indigo-600">
+                      <div className="w-6 h-6 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-full flex items-center justify-center text-xs font-bold">
+                        {index + 1}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-800 font-semibold border-r border-gray-100 group-hover:text-indigo-700">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"></div>
+                        <span className="font-mono text-sm">{row.EMPID}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700 border-r border-gray-100 group-hover:text-gray-800">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-green-500 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"></div>
+                        <span className="font-medium text-sm">{row.Current_Plant}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 border-r border-gray-100">
+                      <div className="flex items-center space-x-2">
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold shadow-lg transition-all duration-200 group-hover:scale-105 ${
+                          row.status === 'Joined' ? 'bg-gradient-to-r from-emerald-400 to-green-500 text-white' :
+                          row.status === 'WIP' ? 'bg-gradient-to-r from-blue-400 to-indigo-500 text-white' :
+                          row.status === 'Transfer' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white' :
+                          row.status === 'Reverted' ? 'bg-gradient-to-r from-red-400 to-rose-500 text-white' :
+                          'bg-gradient-to-r from-gray-400 to-gray-500 text-white'
+                        }`}>
+                          {row.status === 'Joined' && '✅ '}
+                          {row.status === 'WIP' && '🔄 '}
+                          {row.status === 'Transfer' && '🔄 '}
+                          {row.status === 'Reverted' && '❌ '}
+                          {row.status}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-600 font-mono text-xs group-hover:text-gray-800">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-orange-500 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"></div>
+                        <span className="bg-gray-100 px-2 py-1 rounded-lg group-hover:bg-gray-200 transition-colors">{row.date}</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          
+          {/* Enhanced Empty State */}
+          {historyData.filter((row) =>
+            (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
+            (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
+            (!filters.status || row.status === filters.status)
+          ).length === 0 && (
+            <div className="text-center py-20 bg-gradient-to-br from-gray-50 to-blue-50">
+              <div className="text-8xl mb-6 animate-bounce">📋</div>
+              <h3 className="text-gray-600 text-lg font-bold mb-2">No records found</h3>
+              <p className="text-gray-400 text-sm mb-6">Try adjusting your search filters</p>
+              <button
+                onClick={() => setFilters({ EMPID: "", Current_Plant: "", status: "" })}
+                className="bg-gradient-to-r from-blue-500 to-indigo-500 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-indigo-600 transition-all duration-200 transform hover:-translate-y-1"
+              >
+                Clear All Filters
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {/* Enhanced Footer */}
+  <DialogFooter className="border-t-2 border-gray-100 px-8 py-6 bg-gradient-to-r from-gray-50 via-white to-gray-50 rounded-b-3xl">
+    <div className="flex justify-between items-center w-full">
+      <div className="flex items-center space-x-6">
+        <div className="flex items-center space-x-2 text-xs text-gray-600">
+          <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full animate-pulse"></div>
+          <span className="font-medium">
+            Showing <span className="font-bold text-indigo-600">
+              {historyData.filter((row) =>
+                (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
+                (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
+                (!filters.status || row.status === filters.status)
+              ).length}
+            </span> of <span className="font-bold text-gray-800">{historyData.length}</span> records
+          </span>
+        </div>
+        
+        {/* Status Distribution */}
+        <div className="flex items-center space-x-4 text-xs">
+          {['Joined', 'WIP', 'Transfer', 'Reverted'].map((status) => {
+            const count = historyData.filter(row => row.status === status).length;
+            const colors = {
+              'Joined': 'bg-green-100 text-green-800',
+              'WIP': 'bg-blue-100 text-blue-800',
+              'Transfer': 'bg-orange-100 text-orange-800',
+              'Reverted': 'bg-red-100 text-red-800'
+            };
+            return count > 0 ? (
+              <span key={status} className={`px-2 py-1 rounded-full font-semibold ${colors[status]}`}>
+                {status}: {count}
+              </span>
+            ) : null;
+          })}
+        </div>
+      </div>
+      
+      <Button
+        variant="text"
+        color="red"
+        onClick={() => {
+          setFilters(prev => ({
+            ...prev,
+            EMPID: "",
+            Current_Plant: "",
           }));
-        setOpen(false);
-      }}
-      className="font-semibold hover:bg-red-100 text-red-600 font-inter">
-      Close
-    </Button>
+          setOpen(false);
+        }}
+        className="group font-bold hover:bg-gradient-to-r hover:from-red-50 hover:to-pink-50 text-red-600 hover:text-red-700 font-inter px-8 py-3 rounded-xl transition-all duration-300 transform hover:-translate-y-0.5 hover:shadow-lg border-2 border-transparent hover:border-red-200"
+      >
+        <span className="group-hover:scale-110 transition-transform duration-200">Close</span>
+      </Button>
+    </div>
   </DialogFooter>
 </Dialog>
-
 {/************************---------------Transfer Modal here---------------*********************/}
 <Dialog open={transfer} handler={setTransfer} size="md" className="rounded-2xl shadow-xl">
   <DialogHeader className="p-0 rounded-t-2xl overflow-hidden">
@@ -617,7 +878,7 @@ const filteredHistory = Array.isArray(historyData)
           <label className="block mb-1 font-bold text-blue-700 text-xs">Status <span className="text-red-500">*</span></label>
           <select
             value={form.status}
-            onChange={(e) => setForm({ ...form, status: e.target.value })}
+            onChange={(e) => setForm({...form, status: e.target.value })}
             className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
           >
             <option value="" disabled>Select Status</option>
@@ -758,7 +1019,7 @@ const filteredHistory = Array.isArray(historyData)
                 disabled={form.status !== 'Joined'}
                 className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100"
               />
-              {errors.Joined && <p className="text-red-500 font-medium text-xs mt-1">{errors.Joined}</p>}
+              {errors.joinDate && <p className="text-red-500 font-medium text-xs mt-1">{errors.joinDate}</p>}
             </div>
           )
         }
@@ -794,14 +1055,13 @@ const filteredHistory = Array.isArray(historyData)
   
   <div>
     <label className="block mb-1 font-bold text-blue-700 text-xs">
-      Comments {form.status === 'Transfer' && <span className="text-red-500">*</span>}
+      Comments {form.status && <span className="text-red-500">*</span>}
     </label>
     <textarea
       rows="2"
       value={form.comments}
-      onChange={(e) => setForm({ ...form, comments: e.target.value})}
-      className="w-full bg-white border font-medium border-gray-300 rounded-md px-2 py-1.5 text-xs resize-none focus:ring-2 focus:ring-blue-400 focus:outline-none"
-    ></textarea>
+      onChange={(e) => setForm({...form,comments: e.target.value})}
+      className="w-full bg-white border font-medium border-gray-300 rounded-md px-1 py-1 text-xs resize-none focus:ring-2 focus:ring-blue-400 focus:outline-none"></textarea>
     {errors.comments && <p className="text-red-500 font-medium text-xs mt-1">{errors.comments}</p>}
   </div>
 </form>

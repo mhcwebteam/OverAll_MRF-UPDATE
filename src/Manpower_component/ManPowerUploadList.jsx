@@ -166,12 +166,9 @@ const handleButtonClick = (case_id,processname) => {
     },
     maintainAspectRatio: false, // optional for tighter fit
   };
-
-
   const stackedBarData = [
     { name: 'Data', completed: statusCounts.completed, pending: statusCounts.pending },
   ];
-
   // Helper function to format date
   const formatDate = (dateString) => {
     if (!dateString) return '';
@@ -187,7 +184,6 @@ const handleButtonClick = (case_id,processname) => {
       return dateString;
     }
   };
-
   // DataGrid columns with added Raiser and Raiser Date columns
   const columns = [
   {

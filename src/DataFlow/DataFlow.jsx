@@ -88,7 +88,6 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
       </Paper>
     );
   };
-
   const renderCommentsCard = (comments, extraRem) => {
     return (
       <Paper
@@ -136,7 +135,6 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
         >
           ↓
         </Typography>
-
         {mode === 'view' ? (
           <Grid container spacing={2}>
             <Grid item xs={6}>
@@ -149,15 +147,14 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
         ) : (
           <Paper
             elevation={2}
-            sx={{
+            sx = {{
               p: 1.5,
               bgcolor: '#e3f2fd',
               borderLeft: '4px solid #1976d2',
               textAlign: 'center',
               fontFamily: 'Roboto, sans-serif',
               mb: 2,
-            }}
-          >
+            }}>
             <Typography fontWeight="bold" fontSize={14} sx={{ mb: 0.5 }}>
               {name || '—'} - {label}
             </Typography>
@@ -173,16 +170,14 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
             {comments && (
               <Typography
                 fontSize={12}
-                sx={{ mt: 1, fontStyle: 'italic', color: '#424242' }}
-              >
+                sx={{ mt: 1, fontStyle: 'italic', color: '#424242' }}>
                 Comments: {comments}
               </Typography>
             )}
             {mode === 'view' && extraRem && (
               <Typography
                 fontSize={12}
-                sx={{ mt: 1, fontStyle: 'italic', color: '#8d6e63' }}
-              >
+                sx = {{ mt: 1, fontStyle: 'italic', color: '#8d6e63' }}>
                 Remarks: {extraRem}
               </Typography>
             )}
@@ -191,7 +186,6 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
       </>
     );
   };
-
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
@@ -199,7 +193,6 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
       </Box>
     );
   }
-
   return (
     <Box sx={{ px: 2, fontFamily: 'Roboto, sans-serif' }}>
       {/* Raiser */}
@@ -216,7 +209,7 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
             )}
           </Grid>
           <Grid item xs={6}>
-            {renderCommentsCard(approvalFlow.RAISER_COMMENTS, null)}
+            {renderCommentsCard(approvalFlow.REMARKS, null)}
           </Grid>
         </Grid>
       ) : (
@@ -229,8 +222,7 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
             textAlign: 'center',
             fontFamily: 'Roboto, sans-serif',
             mb: 2,
-          }}
-        >
+          }}>
           <Typography fontWeight="bold" fontSize={14} sx={{ mb: 0.5 }}>
           Raised By: {approvalFlow.RAISER || '—'} -{' '}
             {approvalFlow.role ?? ''}
@@ -253,25 +245,23 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
           {approvalFlow.RAISER_COMMENTS && (
             <Typography
               fontSize={12}
-              sx={{ mt: 1, fontStyle: 'italic', color: '#424242' }}
-            >
+              sx={{mt:1,fontStyle: 'italic',color: '#424242' }}>
               Comments: {approvalFlow.RAISER_COMMENTS}
             </Typography>
           )}
         </Paper>
       )}
-
       {/* Steps */}
       {approvalFlow.HO_HOD_STATUS ? (
         <>
-          {renderStep(
+          {renderStep (
             'HOD',
             approvalFlow.HO_HOD_NAME ?? 'HOD',
             approvalFlow.HO_HOD_STATUS,
             approvalFlow.HO_HOD_DATE,
-            approvalFlow.HO_HOD_COMMENTS
+            approvalFlow.HO_HOD_REM
           )}
-          {renderStep(
+          {renderStep (
             'EVC',
             approvalFlow.EVC_NAME ?? 'EVC',
             approvalFlow.EVC_STATUS,

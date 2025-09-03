@@ -258,7 +258,7 @@ return (
       <form className="space-y-4 text-sm text-gray-800">
         <div className="grid grid-cols-12 gap-3">
           {/* Employee Name - Read Only */}
-          <div className="col-span-12 md:col-span-3">
+          <div className="col-span-12 md:col-span-4">
             <label className="block mb-1 font-bold text-blue-700 text-xs">Employee Name</label>
             <input
               type="text"
@@ -268,7 +268,7 @@ return (
             />
           </div>
           {/* Plant Code - Read Only */}
-          <div className="col-span-12 md:col-span-3">
+          <div className="col-span-12 md:col-span-4">
             <label className="block mb-1 font-bold text-blue-700 text-xs">Plant Code</label>
             <input
               type="text"
@@ -278,7 +278,7 @@ return (
             />
           </div>
           {/* Designation - Read Only */}
-          <div className="col-span-12 md:col-span-3">
+          <div className="col-span-12 md:col-span-4">
             <label className="block mb-1 font-bold text-blue-700 text-xs">Designation</label>
             <input
               type="text"
@@ -288,27 +288,17 @@ return (
             />
           </div>
           {/* Total Requirement - Editable */}
-          <div className="col-span-12 md:col-span-3">
+          <div className="col-span-12 md:col-span-4">
             <label className="block mb-1 font-bold text-blue-700 text-xs">Total Requirement</label>
             <input
               type="text"
               value={form.total_requirement || ''}
-              onChange={(e) => setForm({ ...form, total_requirement: e.target.value })}
+              onChange={(e) => setForm({...form,total_requirement: e.target.value })}
               className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
             />
           </div>
-          {/* Availability - Read Only */}
-          <div className="col-span-12 md:col-span-3">
-            <label className="block mb-1 font-bold text-blue-700 text-xs">Actual Requirement</label>
-            <input
-              type="text"
-              value={form.actual_requirement|| ''}
-              readOnly
-              className="w-full bg-gray-100 font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs"
-            />
-          </div>
-          {/* Actual Requirement - Read Only */}
-          <div className="col-span-12 md:col-span-3">
+           {/* Actual Requirement - Read Only */}
+          <div className="col-span-12 md:col-span-4">
             <label className="block mb-1 font-bold text-blue-700 text-xs">Availability</label>
             <input
               type="text"
@@ -317,6 +307,17 @@ return (
               className="w-full bg-gray-100 font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs"
             />
           </div>
+          {/* Availability - Read Only */}
+          <div className="col-span-12 md:col-span-4">
+            <label className="block mb-1 font-bold text-blue-700 text-xs">Actual Requirement</label>
+            <input
+              type="text"
+              value={form.actual_requirement|| ''}
+              readOnly
+              className="w-full bg-gray-100 font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs"
+            />
+          </div>
+         
         </div>
       </form>
     </div>

@@ -27,15 +27,11 @@ const Participant = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [paginationModel, setPaginationModel] = useState({ pageSize: 5, page: 0 });
-// console.log(processCaseId);
-  // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedRowData, setSelectedRowData] = useState(null);
   const [flowData, setFlowData] = useState(null);
   const [flowLoading, setFlowLoading] = useState(false);
   const [userToken] = useState(() => JSON.parse(localStorage.getItem('userInfo')) || {});
-
-
   // Keep backend connection from first code
   useEffect(() => {
     const fetchData = async () => 
@@ -79,7 +75,6 @@ const Participant = () => {
   // Fetch flow data based on case ID
   const fetchFlowData = async (caseId,processname,type) => 
   {
-    //alert(type);
     if(processname == "Manpower")
     {
       setProcessAndCaseIdData({ processname, caseId ,type});
@@ -117,7 +112,6 @@ const Participant = () => {
   // Handle modal open
   const handleOpenModal = async (rowData,type) => 
   {
-    //alert(type);
     setSelectedRowData(rowData);
     if(rowData.PROCESSNAME == "Stationary")
     {
@@ -149,9 +143,7 @@ const Participant = () => {
     if (!searchText) return data;
     return data.filter(row => 
     {
-      // Convert search text to lowercase for case-insensitive search
       const search = searchText.toLowerCase();
-      // Search across all fields in the row (removed ACTION_UID, added raiser_date)
       return (
         (row.CASEID && row.CASEID.toLowerCase().includes(search)) ||
         (row.PROCESSNAME && row.PROCESSNAME.toLowerCase().includes(search)) ||
@@ -179,7 +171,8 @@ const Participant = () => {
       {
         counts.completed++;
       } 
-      else if (status === 'pending' || status === 'to_do') { // Fixed: lowercase 'to_do'
+      else if (status === 'pending' || status === 'to_do') 
+      { 
         counts.pending++;
       } 
       else if (status === 'rejected') 
@@ -237,37 +230,46 @@ const Participant = () => {
     { name: 'Data', completed: statusCounts.completed, pending: statusCounts.pending },
   ];
   // DataGrid columns with improved styling - FIXED TO_DO display and added Details column
-  const columns = [
-    { field: 'SNO', headerName: 'S.NO', flex: 0.5, minWidth: 80 },
-   {
-  field: 'details',
-  headerName: 'Details',
-  flex: 0.8,
-  minWidth: 300,
+  const columns = 
+  [
+{
+  field: 'SNO',
+  headerName: 'S.NO',
+  flex: 0.5,
+  minWidth: 80,
   sortable: false,
   filterable: false,
-  renderCell: (params) => {
-    return (
-      <Box sx={{ display: 'flex', gap: 1 }}>
-        {/* Open Button */}
-        <Button
-          variant="contained"
-          size="small"
-          onClick={() => handleOpenModal(params.row, "view1")}
-          sx={{
-            backgroundColor: '#8e7ad5',
-            color: 'white',
-            fontSize: '11px',
-            padding: '4px 12px',
-            cursor: 'pointer',
-            '&:hover': {
-              backgroundColor: '#7c68c3',
-            }
-          }}
-        >
+  renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1,
+}
+,    {
+      field: 'details',
+      headerName: 'Details',
+      flex: 0.8,
+      minWidth: 300,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => {
+        return (
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            {/* Open Button */}
+            <Button
+              variant="contained"
+              size="small"
+              onClick={() => handleOpenModal(params.row, "view1")}
+              sx={{
+                backgroundColor: '#8e7ad5',
+                color: 'white',
+                fontSize: '11px',
+                padding: '4px 12px',
+                cursor: 'pointer',
+                '&:hover': 
+                {
+                  backgroundColor: '#7c68c3',
+                }
+              }}
+            >
           view
         </Button>
-
         {/* View Button */}
         <Button
           variant="outlined"
@@ -344,7 +346,6 @@ const Participant = () => {
       }
     },
   ];
-
   // Function to get status color
   const getStatusColor = (status) => {
     const statusLower = status?.toLowerCase();
@@ -375,7 +376,6 @@ const Participant = () => {
       );
     }
     const data = flowData.data;
-    console.log("ManPower Flow Data:" ,data);
     // Helper function to filter items by approval level
     const getItemsForLevel = (level) => 
     {
@@ -449,7 +449,6 @@ const Participant = () => {
               </Typography>
             )}
           </Box>
-
           {/* Right Box - Items - Reduced flex */}
           <Box sx={{
             flex: 1, // Reduced from 1.2 to 1
@@ -479,7 +478,6 @@ const Participant = () => {
                 Status
               </Typography>
             </Box>
-
             {/* Table Rows */}
             <Box sx={{
               maxHeight: '60px',
@@ -613,7 +611,6 @@ const Participant = () => {
             )}
           </Box>
         )}
-
         {/* Down Arrow */}
         <Typography sx={{ fontSize: 20, textAlign: 'center', color: '#1976d2', my: 0.2 }}>
           ↓
@@ -669,7 +666,7 @@ const Participant = () => {
                 }}>
                   Status: {data.current_status === "Approve" ? "Completed" :
                     data.current_status?.toLowerCase() === "reject" || data.current_status?.toLowerCase() === "rejected" ? "Closed" :
-                      data.current_status}
+                    data.current_status}
                 </Typography>
               )}
             </Box>
@@ -756,11 +753,11 @@ const Participant = () => {
               ) : index === 1 ? (
                 <div
                   style={{
-                    display: 'flex',
-                    flexDirection: 'column',
+                    display       : 'flex',
+                    flexDirection : 'column',
                     justifyContent: 'space-between',
-                    height: '100%',
-                    width: '100%',
+                    height        : '100%',
+                    width         : '100%',
                   }}
                 >
                   <div style={{ backgroundColor: '#C68EFD', padding: '8px', border: '1px solid #ccc', color: '#000', fontSize: '10px', fontWeight: 'bold' }}>
@@ -1015,20 +1012,18 @@ const Participant = () => {
           {renderFlowData()}
         </Box>
       </Modal>
-
 {
   processCaseId.type === "view"?
   (
   <Modal open={manpowerOpen} onClose={handleCloseModal}>
         <Box
           sx={{
-            ...modalStyle,
-            maxHeight: "100vh",
-            overflowY: "auto",
-            position: "relative",
-          }}
-        >
-         
+              ...modalStyle,
+              maxHeight: "100vh",
+              overflowY: "auto",
+              position: "relative",
+            }}
+         >
             <>
               {/* VIEW MODE — DataFlow with header */}
               <Typography
@@ -1078,7 +1073,6 @@ const Participant = () => {
                 mode={processCaseId.type ?? ""}
               />
             </>
-          
         </Box>
       </Modal>
   ):(
@@ -1109,19 +1103,15 @@ const Participant = () => {
           borderRadius: '50%',
           padding: '4px',
           zIndex: 10,
-        }}
-      >
+        }}>
         <CloseIcon />
       </IconButton>
-
-
     {/* FORM MODE — Call your form component directly */}
     <div style={{ width: '100%' }}>
       <ManPowerView caseId={processCaseId.caseId ?? ""} />
     </div>
     </Box>
   </Modal>
-
         )
       }
     </>
