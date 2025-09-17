@@ -1,74 +1,66 @@
+
 import React, { useState, useMemo, useEffect } from 'react';
 import axios from 'axios';
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from 'sweetalert2';
-import { DataGrid } from '@mui/x-data-grid';
-import { Box, Paper, TextField, InputAdornment, Select, Input, MenuItem } from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
-import {
-  Button,
-  Dialog,
-  DialogHeader,
-  DialogBody,
-  DialogFooter,
-} from "@material-tailwind/react";
 import * as XLSX from "xlsx";
+import {
+  Search,
+  Filter,
+  Download,
+  History,
+  UserCheck,
+  Building,
+  Users,
+  Calendar,
+  MessageSquare,
+  X,
+  ChevronRight,
+  ChevronDown,
+  ArrowUpRight,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  XCircle,
+  RefreshCw,
+  FileText,
+  User,
+  MapPin,
+  Briefcase,
+  Eye,
+  Edit3,
+  Plus,
+  TrendingUp,
+  Activity,
+  Maximize,
+  Minimize
+} from 'lucide-react';
+import { MenuItem, Select } from '@mui/material';
 
-
-  const ManPowerHrList = () => 
-  {
+const ManPowerHrList = () => {
   const [searchText, setSearchText] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
   const [data, setData] = useState([]);
   const [rows, setRows] = useState([]);
   const [errors, setErrors] = useState({});
-  const [historyData,setHistoryData]=useState([]);
-  console.log(historyData);
-  const [modalChildCaseId,setModalChildCaseId]=useState('');
-  const [paginationModel, setPaginationModel] = useState({pageSize:5,page:0});
-  const location       = useLocation();
-  const navigate       = useNavigate();
-  const [open,setOpen] = useState(false);
-  const [userToken]    = useState(() => JSON.parse(localStorage.getItem('userInfo')) || {});
-  const statusOptions  = ['WIP','Joined','Transfer','Reverted'];
-  const [transfer,setTransfer] = useState(false);
+  const [historyData, setHistoryData] = useState([]);
+  const [modalChildCaseId, setModalChildCaseId] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
+  const [historyFullscreen, setHistoryFullscreen] = useState(false); // New state for fullscreen
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const [userToken] = useState(() => JSON.parse(localStorage.getItem('userInfo')) || {});
+  const statusOptions = ['', 'WIP', 'Joined', 'Transfer', 'Reverted'];
   const [desgList, setDesgList] = useState([]);
-  const [plantCodes,setPlantCodes]=useState([]);
-  const [empDepartDesign,setempData]=useState([]);
-  const [mhcemps,setMHCEmployees]=useState([]);
+  const [plantCodes, setPlantCodes] = useState([]);
+  const [empDepartDesign, setempData] = useState([]);
+  const [mhcemps, setMHCEmployees] = useState([]);
+  const [modlData, setModlData] = useState(null);
 
-const [modlData, setModlData] = useState(null);
-useEffect(() => {
-  const matched = data.filter((dt) => dt.CHILD_CASEID === modalChildCaseId);
-  if (matched) 
-{
-    setModlData(matched[0]);
-  }
-}, [modalChildCaseId, data]);
-
-//Exporting in the Excel Sheet here -----------------
-const exportToExcel = () => {
-  if (!filteredHistory.length) return;
-
-  const tableData = filteredHistory.map((hist, index) => ({
-    "S.No": index + 1,
-    "Status": hist.status,
-    "EMPID": hist.EMPID,
-    "Current Plant": hist.Current_Plant,
-    "Plant": hist.Plant,
-    "Current Designation": hist.current_designation,
-    "Designation": hist.Design,
-    "Transfer Date": hist.Transfer_Date,
-    "Updated By": hist.updated_by,
-    "Updated Date": hist.updated_date,
-    "Remarks": hist.Remarks
-  }));
-  const worksheet = XLSX.utils.json_to_sheet(tableData);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "MRF History");
-  XLSX.writeFile(workbook, "MRF_History.xlsx");
-};
-const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState({
     status: "",
     EMPID: "",
     Current_Plant: "",
@@ -80,282 +72,294 @@ const [filters, setFilters] = useState({
     updated_date: "",
     Remarks: "",
   });
-useEffect(() => {
+  const [historyFilters, setHistoryFilters] = useState({
+    status: "",
+    Plant: "",
+    Design: ""
+  });
+  const [loading, setLoading] = useState(false);
+
+  // Status color mapping
+  const getStatusColor = (status) => {
+    const colors = {
+      'WIP': 'bg-amber-100 text-amber-800 border-amber-200',
+      'Joined': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      'Transfer': 'bg-blue-100 text-blue-800 border-blue-200',
+      'Reverted': 'bg-red-100 text-red-800 border-red-200'
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800 border-gray-200';
+  };
+
+  const getStatusIcon = (status) => {
+    const icons = {
+      'WIP': <Clock className="w-4 h-4" />,
+      'Joined': <CheckCircle className="w-4 h-4" />,
+      'Transfer': <ArrowUpRight className="w-4 h-4" />,
+      'Reverted': <XCircle className="w-4 h-4" />
+    };
+    return icons[status] || <AlertCircle className="w-4 h-4" />;
+  };
+
+  const getFieldClass = (fieldName, hasError = false, value = "") => {
+    const baseClass = `w-full px-3 py-2.5 text-sm border rounded-lg transition-all duration-200 ease-in-out
+    focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500
+    placeholder:text-gray-400 hover:border-blue-300 bg-white`;
+
+    if (hasError) {
+      return `${baseClass} border-red-400 bg-red-50 focus:ring-red-100 focus:border-red-500`;
+    }
+
+    // Default highlight for status field
+    if (fieldName === "status" && !value) {
+      return `${baseClass} border-wheat-500 bg-blue-100 ring-2 ring-skyblue-600`;
+    }
+
+    if (['plant', 'dept', 'designation'].includes(fieldName)) {
+      return `${baseClass} bg-gray-50 border-gray-200 text-gray-700 cursor-not-allowed`;
+    }
+
+    return `${baseClass} border-gray-200`;
+  };
+
+  // Calculate stats
+  const stats = useMemo(() => {
+    const statusCounts = rows.reduce((acc, row) => {
+      acc[row.STATUS] = (acc[row.STATUS] || 0) + 1;
+      return acc;
+    }, {});
+
+    return {
+      total: rows.length,
+      wip: statusCounts['WIP'] || 0,
+      joined: statusCounts['Joined'] || 0,
+      transfer: statusCounts['Transfer'] || 0,
+      reverted: statusCounts['Reverted'] || 0
+    };
+  }, [rows]);
+
+  useEffect(() => {
+    const matched = data.filter((dt) => dt.CHILD_CASEID === modalChildCaseId);
+    if (matched.length > 0) {
+      setModlData(matched[0]);
+    }
+  }, [modalChildCaseId, data]);
+
+  // Data fetching and initialization
+  useEffect(() => {
+    const fetchInitialData = async () => {
+      try {
+        setLoading(true);
+        // Fetch departments and designations
+        const deptResponse = await axios.get('http://127.0.0.1:8000/api/dept', {
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${userToken.token}`,
+          },
+        });
+        const designations = deptResponse.data.designations;
+        setDesgList(designations);
+
+        // Fetch plant codes
+        const plantResponse = await fetch('http://mhcphp.myhomeconstructions.com:8084/inactive/phPAPI/plant_api', {
+          method: "GET",
+        });
+        const plantData = await plantResponse.json();
+        setPlantCodes(plantData);
+
+        // Fetch MHC employees
+        const emplResponseData = await fetch('http://mhcphp.myhomeconstructions.com:8084/inactive/phPAPI/fetch_all_employees.php', {
+          method: "GET",
+        });
+        const emplResponseData1 = await emplResponseData.json();
+        setMHCEmployees(emplResponseData1);
+      } catch (error) {
+        console.error('Error fetching initial data:', error);
+        Swal.fire('Error', 'Failed to load initial data', 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (userToken.token) {
+      fetchInitialData();
+    }
+  }, [userToken.token]);
+
+  const empDetailsEmpId = async (emp_id) => {
+    try {
+      const getempIdDetails = await fetch(`http://mhcphp.myhomeconstructions.com:8084/inactive/phPAPI/get_empdetails.php?uid=${emp_id}`, {
+        method: "GET"
+      });
+      const jsonempData = await getempIdDetails.json();
+      setempData(jsonempData.user);
+    } catch (error) {
+      console.error('Error fetching employee details:', error);
+    }
+  };
+
   const fetchData = async () => {
-    try 
-    {
-      // Fetch departments and designations
-      const deptResponse = await axios.get('http://127.0.0.1:8000/api/dept', {
-        headers: 
-        {
+    try {
+      setLoading(true);
+      const response = await axios.get('http://127.0.0.1:8000/api/hr_requisition_list', {
+        headers: {
+          "Content-Type": "application/json",
+          Accept: 'application/json',
+          Authorization: `Bearer ${userToken.token}`
+        }
+      });
+      const responseData = response.data.data || [];
+      const rowsWithId = responseData.map((row, index) => ({
+        ...row,
+        id: row.CHILD_CASEID || `row_${index}`
+      }));
+      setData(rowsWithId);
+      setRows(rowsWithId);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      Swal.fire('Error', 'Failed to fetch data', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statusHistoryTable = async (child_caseId) => {
+    try {
+      setLoading(true);
+      const statusData = await fetch('http://127.0.0.1:8000/api/mrf_status_history', {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          Authorization: `Bearer ${userToken.token}`
+        },
+        body: JSON.stringify({ childCaseId: child_caseId })
+      });
+      const historyData = await statusData.json();
+      setHistoryData(historyData.Mrfdata || []);
+      if (historyData.success) {
+        setHistoryDialogOpen(true);
+      }
+    } catch (err) {
+      console.error("Error fetching history data:", err);
+      Swal.fire('Error', 'Failed to fetch history data', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchData();
+    },500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (location.state?.refresh) fetchData();
+  }, [location]);
+
+  useEffect(() => {
+    if (!userToken.token) navigate('/');
+  }, [navigate, userToken?.token]);
+
+  const [form, setForm] = useState({
+    status: '',
+    prevPlant: '',
+    EMPID: '',
+    currPlant: '',
+    designation: '',
+    transferDate: '',
+    currentDate: '',
+    joinDate: "",
+    depat: "",
+    comments: '',
+    extendedDate: ''
+  });
+
+  const validateForm = () => {
+    const newErrors = {};
+    if (!form.status) {
+      newErrors.status = 'Please Select Status';
+    }
+    if (form.status === 'Joined') {
+      if (!form.EMPID?.trim()) newErrors.EMPID = 'Please Enter EMP_ID';
+      if (!form.joinDate?.trim()) newErrors.joinDate = 'Please Enter Joined Date';
+    }
+    if (form.status === 'WIP') {
+      if (!form.extendedDate) newErrors.extendedDate = 'Please Select Extended Date';
+    }
+    if (form.status) {
+      if (!form.comments?.trim()) newErrors.comments = 'Please Enter Comments';
+      if (form.status === 'Transfer') {
+        if (!form.EMPID?.trim()) newErrors.EMPID = 'Please Enter EMP_ID';
+        if (!form.currPlant) newErrors.currPlant = 'Please Enter Current Plant';
+        if (!form.transferDate) newErrors.transferDate = 'Please Select Transfer Date';
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleButtonClick = async () => {
+    if (!validateForm()) return;
+    try {
+      setLoading(true);
+      const rowData = rows.find(row => row.CHILD_CASEID === modalChildCaseId);
+      if (!rowData) {
+        Swal.fire('Error', 'Row data not found.', 'error');
+        return;
+      }
+      const payload = {
+        CASEID: rowData.CHILD_CASEID,
+        STATUS: form.status,
+        EMPID: form.status === 'Transfer' ? form.EMPID : form.status === 'Joined' ? form.EMPID : null,
+        Raiser_Date: form.status === 'WIP' ? form.raiserDate : null,
+        Extended_Date: form.status === 'WIP' ? form.extendedDate : null,
+        Remarks: form.comments,
+        JoinDate: form.joinDate,
+        Current_dept: rowData.DEPT,
+        Current_Designation: rowData.MANPOWER_DESG,
+        Current_Plant: rowData.PLANT,
+        Transfer_Date: form.status === 'Transfer' ? form.transferDate : null,
+        Plant: form.status === 'Transfer' ? form.currPlant : null,
+        Designation: form.status === 'Transfer' ? empDepartDesign.designation : form.status === 'Joined' ? form.designation : null,
+        Department: form.status === 'Transfer' ? empDepartDesign.dept : form.status === 'Joined' ? form.depat : null
+      };
+      const response = await axios.post('http://127.0.0.1:8000/api/hr_status_update_history', payload, {
+        headers: {
+          'Content-Type': 'application/json',
           Accept: 'application/json',
           Authorization: `Bearer ${userToken.token}`,
         },
       });
-      const designations = deptResponse.data.designations;
-      setDesgList(designations);
-      // Fetch plant codes
-      const plantResponse = await fetch('http://mhcphp.myhomeconstructions.com:8084/inactive/phPAPI/plant_api', {
-        method: "GET",
-      });
-      const plantData = await plantResponse.json(); // Convert to JSON
-      setPlantCodes(plantData); // Set the plant codes if needed
-    } 
-    catch (error) 
-    {
-      console.error('Error fetching data:', error);
-    }
-  };
-  fetchData();
-  const mhcemployees=async()=>{
-    try{
-      const emplResponseData = await fetch('http://mhcphp.myhomeconstructions.com:8084/inactive/phPAPI/fetch_all_employees.php',{
-        method:"GET",
-      })
-     const emplResponseData1 = await emplResponseData.json();
-     setMHCEmployees(emplResponseData1)
-    }catch(err){
-      console.err("Error In Fetching MHC Employees");
-    }
-  }
-   mhcemployees();
-}, []);
-const empDetailsEmpId =async(emp_id)=>{
-   const getempIdDetails=await fetch(`http://mhcphp.myhomeconstructions.com:8084/inactive/phPAPI/get_empdetails.php?uid=${emp_id}`,{
-    method:"GET"
-  })
-  const jsonempData=await getempIdDetails.json();
-  setempData(jsonempData.user);
-}
-const InputBlock = ({ label, type = "text", required, value, onChange, disabled, error, readOnly }) => (
-  <div>
-    <label className="block mb-1 font-medium">
-      {label} {required && <span className="text-red-500">*</span>}
-    </label>
-    <input
-      type={type}
-      value={value || ''}
-      onChange={onChange}
-      readOnly={readOnly}
-      disabled={disabled}
-      className={`w-full border ${error ? 'border-red-500' : 'border-gray-300'} bg-gray-50 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-100`}
-    />
-    {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
-  </div>
-);
-const SelectBlock = ({ label, required, value, onChange, disabled, error, options }) => (
-  <div>
-    <label className="block mb-1 font-medium">
-      {label} {required && <span className="text-red-500">*</span>}
-    </label>
-    <select
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      className={`w-full border ${error ? 'border-red-500' : 'border-gray-300'} bg-gray-50 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-100`}
-    >
-      <option value="" disabled>Select {label}</option>
-      {options.map(opt => (
-        <option key={opt} value={opt}>{opt}</option>
-      ))}
-    </select>
-    {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
-  </div>
-);
-  const handleFieldChange = (id, field, newValue) => 
-  {
-    const updatedRows = rows.map((row) =>
-      row.id === id ? {...row,[field]:newValue} : row
-    );
-    setRows(updatedRows);
-  };
- const [form,setForm] = useState({
-      status      : '',
-      prevPlant   : '',
-      EMPID       : '',
-      currPlant   : '',
-      designation : '',
-      transferDate: '',
-      currentDate : '',
-      joinDate:"",
-      depat:"",
-      comments    : ''
-    });
-  const handleSubmit = (e) => 
-  {
-    e.preventDefault();
-    if(form.empty())
-    {
-      return;
-    }
-    console.log('Submitted data:', form);
-    setTransfer(false); // if you want to close dialog after submit
-  };
-const fetchData = async () => 
-{
-    try 
-    {
-      const response = await axios.get('http://127.0.0.1:8000/api/hr_requisition_list', 
-      {
-        headers: 
-        {
-          "Content-Type": "application/json",
-           Accept       : 'application/json',
-           Authorization: `Bearer ${userToken.token}`
-        }
-      });
-      const responseData = response.data.data || [];
-      const rowsWithId   = responseData.map((row, index) =>({
-        ...row,
-        id: row.CHILD_CASEID || `row_${index}` // ✅ Ensure unique ID
-      }));
-      setData(rowsWithId);
-      setRows(rowsWithId);
-    } 
-    catch (error) 
-    {
-      console.error("Error fetching data:",error);
-    }
-  };
-  const statusHistoryTable = async(child_caseId) =>
-  {
-    try
-    {
-        const statusData = await fetch('http://127.0.0.1:8000/api/mrf_status_history',
-        {
-          method:"POST",
-          headers:
-          {
-            "Content-Type" : "application/json",
-            "Accept"       : "application/json",
-             Authorization :  `Bearer ${userToken.token}`
-          },  
-          body             : JSON.stringify({childCaseId:child_caseId})
-        })
-       const historyData = await statusData.json();
-       setHistoryData(historyData.Mrfdata);
-       if(historyData.success)
-       {
-        setOpen(!open)
-       }
-    }
-    catch(err)
-    {
-      console.err("Error In getting Data----");
-    }
-  }
-
-  useEffect(() => 
-  {
-    setTimeout(() => 
-    {
+      Swal.fire('Success', response.data.message || 'Status updated successfully!', 'success');
+      setTransferDialogOpen(false);
       fetchData();
-    }, 1000);
-  }, []);
-
-  useEffect(() => 
-  {
-    if (location.state?.refresh) fetchData();
-  }, [location]);
-
-  useEffect(() => 
-  {
-     if (!userToken.token) navigate('/');
-  }, [navigate, userToken?.token]);
-
-const validateForm = () => 
-{
-  const newErrors = {};
-  if (!form.status) 
-  {
-    newErrors.status = 'Please Select Status';
-  }
-  if (form.status === 'Joined') 
-  {
-    if (!form.EMPID?.trim())    newErrors.EMPID    = 'Please Enter EMP_ID';
-    if (!form.joinDate?.trim()) newErrors.joinDate = 'Please Enter Joined Date';
-  }
-  if (form.status === 'WIP') 
-  {
-    if (!form.extendedDate) newErrors.extendedDate = 'Please Select Extended Date';
-  }
-  if(form.status){
-    if (!form.comments?.trim()) newErrors.comments       = 'Please Enter Comments';
- if (form.status === 'Transfer') 
-  {
-    if (!form.EMPID?.trim()) newErrors.EMPID             = 'Please Enter EMP_ID';
-    if (!form.currPlant) newErrors.currPlant             = 'Please Enter Current Plant';
-    if (!form.transferDate) newErrors.transferDate       = 'Please Select Transfer Date';
-  }
-  }
- 
-  setErrors(newErrors);
-  return Object.keys(newErrors).length === 0;
-};
-
-const handleButtonClick = async () => 
- {
-  if(!validateForm()) return;
-  try 
-  {
-    const rowData = rows.find(row => row.CHILD_CASEID === modalChildCaseId);
-    if (!rowData) 
-    {
-      Swal.fire('Error', 'Row data not found.', 'error');
-      return;
+      // Reset form
+      setForm({
+        status: '',
+        prevPlant: '',
+        EMPID: '',
+        currPlant: '',
+        designation: '',
+        transferDate: '',
+        currentDate: '',
+        extendedDate: '',
+        joinDate: "",
+        depat: '',
+        comments: '',
+      });
+      setErrors({});
+    } catch (error) {
+      console.error('Submit error:', error);
+      Swal.fire('Error', 'Failed to update status.', 'error');
+    } finally {
+      setLoading(false);
     }
-    const payload = 
-    {
-      CASEID: rowData.CHILD_CASEID,
-      STATUS: form.status,
-      EMPID:  form.status === 'Transfer'   ? form.EMPID : form.status === 'Joined'? form.EMPID:null,
-      Raiser_Date: form.status === 'WIP'   ? form.raiserDate : null,
-      Extended_Date: form.status === 'WIP' ? form.extendedDate : null,
-      Remarks: form.comments,
-      JoinDate:form.joinDate,
-      Current_dept:rowData.DEPT,
-      Current_Designation: rowData.MANPOWER_DESG,
-      Current_Plant: rowData.PLANT,
-      Transfer_Date: form.status === 'Transfer' ?  form.transferDate : null,
-      Plant: form.status === 'Transfer'         ?  form.currPlant : null , 
-      Designation:form.status === 'Transfer'    ?  empDepartDesign.designation:form.status === 'Joined' ? form.designation:null,
-      Department:form.status === 'Transfer'     ?  empDepartDesign.dept:form.status === 'Joined' ? form.depat:null
-    };
-    const response = await axios.post('http://127.0.0.1:8000/api/hr_status_update_history', payload, {
-      headers: 
-      {
-         'Content-Type': 'application/json',
-         Accept        : 'application/json',
-         Authorization : `Bearer ${userToken.token}`,
-      },
-    });
-    Swal.fire('Success', response.data.message || 'Row submitted Successfully!', 'success');
-    navigate('/ManpowerUploadList');
-    setTransfer(false);
-    fetchData();
-    // Reset form
-    setForm({
-      status: '',
-      prevPlant: '',
-      EMPID: '',
-      currPlant: '',
-      designation: '',
-      transferDate: '',
-      currentDate: '',
-      extendedDate: '',  // 👈 Added this line
-      joinDate:"",
-      depat: '',
-      comments: '',
-    });
-  } 
-  catch (error) 
-  {
-    console.error('Submit error:', error);
-    Swal.fire('Error', 'Failed to submit row.', 'error');
-  }
-};
-  const filteredData = useMemo(() => 
-  {
+  };
+
+  const filteredData = useMemo(() => {
     if (!searchText) return rows;
     const search = searchText.toLowerCase();
     return rows.filter(row =>
@@ -365,786 +369,786 @@ const handleButtonClick = async () =>
     );
   }, [rows, searchText]);
 
-  //<<<<<<<<<<<<<<>>----------Modal-----Filter-----Here---------->>>>>>>>>>>>>>>>
- const handleFilterChange = (key, value) => 
-  {
-    setFilters({...filters,[key]:value});
+  const paginatedData = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return filteredData.slice(startIndex, endIndex);
+  }, [filteredData, currentPage, pageSize]);
+
+  const totalPages = Math.ceil(filteredData.length / pageSize);
+
+  const handleHistoryFilterChange = (key, value) => {
+    setHistoryFilters({ ...historyFilters, [key]: value });
   };
 
-const filteredHistory = Array.isArray(historyData)
-  ? historyData.filter((hist) => {
+  const filteredHistory = Array.isArray(historyData)
+    ? historyData.filter((hist) => {
       return (
-          (hist.status ?? "").toLowerCase().includes((filters.status ?? "").toLowerCase()) &&
-          (hist.EMPID ?? "").toLowerCase().includes((filters.EMPID ?? "").toLowerCase()) &&
-          (hist.Current_Plant ?? "").toLowerCase().includes((filters.Current_Plant ?? "").toLowerCase()) &&
-          (hist.Plant ?? "").toLowerCase().includes((filters.Plant ?? "").toLowerCase()) &&
-          (hist.current_designation ?? "").toLowerCase().includes((filters.current_designation ?? "").toLowerCase()) &&
-          (hist.Design ?? "").toLowerCase().includes((filters.Design ?? "").toLowerCase()) &&
-          (hist.Transfer_Date ?? "").toLowerCase().includes((filters.Transfer_Date ?? "").toLowerCase()) &&
-          (hist.updated_by ?? "").toLowerCase().includes((filters.updated_by ?? "").toLowerCase()) &&
-          (hist.updated_date ?? "").toLowerCase().includes((filters.updated_date ?? "").toLowerCase()) &&
-          (hist.Remarks ?? "").toLowerCase().includes((filters.Remarks ?? "").toLowerCase())
+        (hist.status ?? "").toLowerCase().includes((historyFilters.status ?? "").toLowerCase()) &&
+        (hist.Plant ?? "").toLowerCase().includes((historyFilters.Plant ?? "").toLowerCase()) &&
+        (hist.Design ?? "").toLowerCase().includes((historyFilters.Design ?? "").toLowerCase())
       );
     })
-  : [];
-  const columns = 
-  [
-    {
-      field: 'SNO',
-      headerName: 'S.NO',
-      flex: 0.5,
-      minWidth: 80,
-      sortable: false,
-      filterable: false,
-      renderCell: (params) => 
-      {
-        const index    = params.api.getRowIndexRelativeToVisibleRows(params.id);
-        const pageSize = paginationModel.pageSize;
-        const page     = paginationModel.page;
-        return page * pageSize + index + 1;
-      },
-    },
-    { field: 'PLANT', headerName: 'PLANT', flex: 1, minWidth: 120          },
-    { field: 'CHILD_CASEID', headerName: 'CASE ID', flex: 1, minWidth: 120 },
-    { field: 'DEPT', headerName: 'DEPT', flex: 1, minWidth: 120            },
-    {
-      field: 'MANPOWER_DESG',
-      headerName: 'MANPOWER_DESG',
-      flex: 1.2,
-      minWidth: 140,
-    },
-    {
-      field: 'STATUS',
-      headerName: 'STATUS',
-      flex: 1.2,
-      minWidth: 140,
-      
-    },
-    {
-      field     : 'EMPID',
-      headerName: 'EMPID',
-      flex      : 1.2,
-      minWidth  : 140,
-    },
-    {
-      field     : 'REMARKS',
-      headerName: 'REMARK',
-      flex      : 1.2,
-      minWidth  : 140,
-    },
-    {
-      field     : 'btn',
-      headerName: 'BUTTON',
-      flex      : 1,
-      minWidth  : 200,
-      renderCell: (params) => 
-      {
-        const {CHILD_CASEID}   =       params.row;
-        const handleClick      = () => 
-        {
-        setTransfer(!transfer);
-        setModalChildCaseId(CHILD_CASEID);
-        }
-        const MrfStatusHistory = () => statusHistoryTable(CHILD_CASEID);
-        return (
-          <Box sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            height: '100%',
-            width: '100%',
-          }}>
-            <Box sx={{
-              borderRadius     : '5px',
-              backgroundColor  : '#007bff',
-              color            : 'white',
-              fontWeight       : 'bold',
-              width            : '100px',
-              height           : '24px',
-              display          : 'flex',
-              alignItems       : 'center',
-              justifyContent   : 'center',
-              fontSize         : '12px',
-              marginRight      :"5px",
-              cursor           : 'pointer',
-              transition       : 'background-color 0.3s ease',
-              '&:hover'        : 
-              {
-                backgroundColor : '#0056b3',
-              },
-              '&:focus'         : 
-              {         
-                outline         : 'none',
-              }
-            }} onClick={handleClick}>
-              ChangeStatus
-            </Box>
-{/*--------------------------------------------History Button Here---------------------------------------*/}
-             <Box sx={{
-              borderRadius: '5px',
-              backgroundColor: '#007bff',
-              color: 'white',
-              fontWeight: 'bold',
-              width: '100px',
-              height: '24px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '12px',
-              cursor: 'pointer',
-              transition: 'background-color 0.3s ease',
-              '&:hover': 
-              {
-                backgroundColor: '#0056b3',
-              },
-              '&:focus': 
-              {
-                outline: 'none',
-              }
-            }} onClick={MrfStatusHistory}>
-              History
-            </Box>
-          </Box>
-        );
-      }
-    },
-  ];
+    : [];
+
+  const exportToExcel = () => {
+    if (!filteredHistory.length) {
+      Swal.fire('Info', 'No data to export', 'info');
+      return;
+    }
+
+    const tableData = filteredHistory.map((hist, index) => ({
+      "S.No": index + 1,
+      "Status": hist.status,
+      "EMPID": hist.EMPID,
+      "Current Plant": hist.Current_Plant,
+      "Plant": hist.Plant,
+      "Current Designation": hist.current_designation,
+      "Designation": hist.Design,
+      "Transfer Date": hist.Transfer_Date,
+      "Updated By": hist.updated_by,
+      "Updated Date": hist.updated_date,
+      "Remarks": hist.Remarks
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(tableData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "MRF History");
+    XLSX.writeFile(workbook, "MRF_History.xlsx");
+  };
+
+  const handleStatusClick = (caseId) => {
+    setModalChildCaseId(caseId);
+    setTransferDialogOpen(true);
+  };
+
+  const handleHistoryClick = (caseId) => {
+    statusHistoryTable(caseId);
+  };
+
+  // Get unique values for dropdowns
+  const uniquePlants = [...new Set(historyData.map(item => item.Plant).filter(Boolean))];
+  const uniqueDesignations = [...new Set(historyData.map(item => item.Design).filter(Boolean))];
+
   return (
-<>
-{/*-------------------------------------History Modal with Filters in Table---------------------------------------*/}
-<Dialog open={open} handler={setOpen} size="xl" className="rounded-3xl shadow-2xl border-0 backdrop-blur-sm bg-white/95">
-  {/* Animated Header */}
-  <DialogHeader className="p-0 rounded-t-3xl overflow-hidden">
-    <div className="relative w-full bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 px-8 py-6">
-      {/* Background Animation */}
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-transparent to-pink-600/20 animate-pulse"></div>
-      
-      <div className="relative flex items-center justify-between">
-        {/* Enhanced Title with Icon */}
-        <div className="flex items-center space-x-4">
-          <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
-            <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
-            </svg>
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-white font-inter tracking-wide">
-              MRF Status Dashboard
-            </h3>
-            <p className="text-white/80 text-xs font-medium">
-              Case ID: {historyData[0]?.child_caseid || 'N/A'}
-            </p>
-          </div>
-        </div>
-        
-        <div className="flex items-center space-x-3">
-          {/* Enhanced Download Button */}
-          <button
-            onClick={exportToExcel}
-            className="group bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-105 flex items-center space-x-2"
-          >
-            <svg className="w-4 h-4 group-hover:animate-bounce" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-            <span className="text-xs">Export Excel</span>
-          </button>
-          
-          {/* Animated Close Button */}
-          <button
-            onClick={() => {
-              setFilters(prev => ({
-                ...prev,
-                status: "",
-                EMPID: "",
-                Current_Plant: "",
-              }));
-              setOpen(false);
-            }}
-            className="group text-white hover:text-red-200 hover:bg-white/20 w-10 h-10 rounded-xl flex items-center justify-center text-2xl font-bold transition-all duration-300 hover:rotate-90 hover:scale-110"
-          >
-            <span className="group-hover:animate-spin">×</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </DialogHeader>
-
-  {/* Enhanced Table Container */}
-  <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 min-h-[400px]">
-    {/* Filter Stats Bar */}
-    <div className="px-8 py-4 bg-white/60 backdrop-blur-sm border-b border-white/20">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-6">
-          <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-semibold">
-            Total Records: {historyData.length}
-          </div>
-          <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-semibold">
-            Filtered: {historyData.filter((row) =>
-              (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
-              (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
-              (!filters.status || row.status === filters.status)
-            ).length}
-          </div>
-        </div>
-        
-        {/* Quick Clear Filters */}
-        {(filters.EMPID || filters.Current_Plant || filters.status) && (
-          <button
-            onClick={() => setFilters({ EMPID: "", Current_Plant: "", status: "" })}
-            className="text-red-600 hover:text-red-800 text-sm font-medium hover:bg-red-50 px-3 py-1 rounded-lg transition-all duration-200"
-          >
-            Clear All Filters
-          </button>
-        )}
-      </div>
-    </div>
-    
-    <div className="p-8 overflow-hidden">
-      <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-white/20">
-        <div className="overflow-x-auto max-h-96 scrollbar-thin scrollbar-thumb-gradient scrollbar-track-transparent">
-          <table className="w-full border-collapse">
-            
-            {/* Enhanced Header Row */}
-            <thead className="bg-gradient-to-r from-slate-800 via-gray-800 to-slate-800 text-white sticky top-0 z-10">
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-5 h-5 bg-white/20 rounded-full flex items-center justify-center text-xs">#</span>
-                    <span>Index</span>
-                  </div>
-                </th>
-                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-                    <span>Employee ID</span>
-                  </div>
-                </th>
-                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                    <span>Current Plant</span>
-                  </div>
-                </th>
-                <th className="px-4 py-3 text-left font-semibold border-r border-gray-600 text-sm">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-purple-400 rounded-full"></div>
-                    <span>Status</span>
-                  </div>
-                </th>
-                <th className="px-4 py-3 text-left font-semibold text-sm">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
-                    <span>Date</span>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            
-            {/* Enhanced Filter Row */}
-            <thead className="bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 sticky top-12 z-10">
-              <tr className="shadow-sm">
-                <th className="px-3 py-2 border-r border-gray-200"></th>
-                <th className="px-3 py-2 border-r border-gray-200">
-                  <div className="relative">
-                    <input
-                      type="text"
-                      placeholder="🔍 Search EMPID..."
-                      value={filters.EMPID}
-                      onChange={(e) =>
-                        setFilters(prev => ({ ...prev, EMPID: e.target.value }))
-                      }
-                      className="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/50 transition-all duration-300 bg-white/80 backdrop-blur-sm placeholder-gray-500"
-                    />
-                  </div>
-                </th>
-                <th className="px-4 py-3 border-r border-gray-200">
-                  <div className="relative">
-                    <input
-                      type="text"
-                      placeholder="🏭 Filter Plant..."
-                      value={filters.Current_Plant}
-                      onChange={(e) =>
-                        setFilters(prev => ({ ...prev, Current_Plant: e.target.value }))
-                      }
-                      className="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/50 transition-all duration-300 bg-white/80 backdrop-blur-sm placeholder-gray-500"
-                    />
-                  </div>
-                </th>
-                <th className="px-4 py-3 border-r border-gray-200">
-                  <select
-                    value={filters.status}
-                    onChange={(e) =>
-                      setFilters(prev => ({ ...prev, status: e.target.value }))
-                    }
-                    className="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/50 transition-all duration-300 bg-white/80 backdrop-blur-sm"
-                  >
-                    <option value="">📊 All Status</option>
-                    <option value="WIP">🔄 WIP</option>
-                    <option value="Joined">✅ Joined</option>
-                    <option value="Transfer">🔄 Transfer</option>
-                    <option value="Reverted">❌ Reverted</option>
-                  </select>
-                </th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            
-            {/* Enhanced Data Rows */}
-            <tbody className="bg-white/50 backdrop-blur-sm divide-y divide-gray-100">
-              {historyData
-                .filter((row) =>
-                  (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
-                  (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
-                  (!filters.status || row.status === filters.status)
-                )
-                .map((row, index) => (
-                  <tr key={index} className="group hover:bg-gradient-to-r hover:from-indigo-50 hover:via-blue-50 hover:to-purple-50 transition-all duration-300 hover:shadow-md hover:scale-[1.01] transform">
-                    <td className="px-4 py-3 text-gray-700 font-medium border-r border-gray-100 group-hover:text-indigo-600">
-                      <div className="w-6 h-6 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-full flex items-center justify-center text-xs font-bold">
-                        {index + 1}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-800 font-semibold border-r border-gray-100 group-hover:text-indigo-700">
-                      <div className="flex items-center space-x-2">
-                        <div className="w-2 h-2 bg-blue-500 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"></div>
-                        <span className="font-mono text-sm">{row.EMPID}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-700 border-r border-gray-100 group-hover:text-gray-800">
-                      <div className="flex items-center space-x-2">
-                        <div className="w-2 h-2 bg-green-500 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"></div>
-                        <span className="font-medium text-sm">{row.Current_Plant}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 border-r border-gray-100">
-                      <div className="flex items-center space-x-2">
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold shadow-lg transition-all duration-200 group-hover:scale-105 ${
-                          row.status === 'Joined' ? 'bg-gradient-to-r from-emerald-400 to-green-500 text-white' :
-                          row.status === 'WIP' ? 'bg-gradient-to-r from-blue-400 to-indigo-500 text-white' :
-                          row.status === 'Transfer' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white' :
-                          row.status === 'Reverted' ? 'bg-gradient-to-r from-red-400 to-rose-500 text-white' :
-                          'bg-gradient-to-r from-gray-400 to-gray-500 text-white'
-                        }`}>
-                          {row.status === 'Joined' && '✅ '}
-                          {row.status === 'WIP' && '🔄 '}
-                          {row.status === 'Transfer' && '🔄 '}
-                          {row.status === 'Reverted' && '❌ '}
-                          {row.status}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 font-mono text-xs group-hover:text-gray-800">
-                      <div className="flex items-center space-x-2">
-                        <div className="w-2 h-2 bg-orange-500 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"></div>
-                        <span className="bg-gray-100 px-2 py-1 rounded-lg group-hover:bg-gray-200 transition-colors">{row.date}</span>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-          
-          {/* Enhanced Empty State */}
-          {historyData.filter((row) =>
-            (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
-            (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
-            (!filters.status || row.status === filters.status)
-          ).length === 0 && (
-            <div className="text-center py-20 bg-gradient-to-br from-gray-50 to-blue-50">
-              <div className="text-8xl mb-6 animate-bounce">📋</div>
-              <h3 className="text-gray-600 text-lg font-bold mb-2">No records found</h3>
-              <p className="text-gray-400 text-sm mb-6">Try adjusting your search filters</p>
-              <button
-                onClick={() => setFilters({ EMPID: "", Current_Plant: "", status: "" })}
-                className="bg-gradient-to-r from-blue-500 to-indigo-500 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-indigo-600 transition-all duration-200 transform hover:-translate-y-1"
-              >
-                Clear All Filters
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  {/* Enhanced Footer */}
-  <DialogFooter className="border-t-2 border-gray-100 px-8 py-6 bg-gradient-to-r from-gray-50 via-white to-gray-50 rounded-b-3xl">
-    <div className="flex justify-between items-center w-full">
-      <div className="flex items-center space-x-6">
-        <div className="flex items-center space-x-2 text-xs text-gray-600">
-          <div className="w-2 h-2 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full animate-pulse"></div>
-          <span className="font-medium">
-            Showing <span className="font-bold text-indigo-600">
-              {historyData.filter((row) =>
-                (!filters.EMPID || row.EMPID?.toString().includes(filters.EMPID)) &&
-                (!filters.Current_Plant || row.Current_Plant?.toString().includes(filters.Current_Plant)) &&
-                (!filters.status || row.status === filters.status)
-              ).length}
-            </span> of <span className="font-bold text-gray-800">{historyData.length}</span> records
-          </span>
-        </div>
-        
-        {/* Status Distribution */}
-        <div className="flex items-center space-x-4 text-xs">
-          {['Joined', 'WIP', 'Transfer', 'Reverted'].map((status) => {
-            const count = historyData.filter(row => row.status === status).length;
-            const colors = {
-              'Joined': 'bg-green-100 text-green-800',
-              'WIP': 'bg-blue-100 text-blue-800',
-              'Transfer': 'bg-orange-100 text-orange-800',
-              'Reverted': 'bg-red-100 text-red-800'
-            };
-            return count > 0 ? (
-              <span key={status} className={`px-2 py-1 rounded-full font-semibold ${colors[status]}`}>
-                {status}: {count}
-              </span>
-            ) : null;
-          })}
-        </div>
-      </div>
-      
-      <Button
-        variant="text"
-        color="red"
-        onClick={() => {
-          setFilters(prev => ({
-            ...prev,
-            EMPID: "",
-            Current_Plant: "",
-          }));
-          setOpen(false);
-        }}
-        className="group font-bold hover:bg-gradient-to-r hover:from-red-50 hover:to-pink-50 text-red-600 hover:text-red-700 font-inter px-8 py-3 rounded-xl transition-all duration-300 transform hover:-translate-y-0.5 hover:shadow-lg border-2 border-transparent hover:border-red-200"
-      >
-        <span className="group-hover:scale-110 transition-transform duration-200">Close</span>
-      </Button>
-    </div>
-  </DialogFooter>
-</Dialog>
-{/************************---------------Transfer Modal here---------------*********************/}
-<Dialog open={transfer} handler={setTransfer} size="md" className="rounded-2xl shadow-xl">
-  <DialogHeader className="p-0 rounded-t-2xl overflow-hidden">
-  <div className="relative w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 px-4 py-2">
-    <h2 className="text-center text-base font-semibold text-white font-inter">
-      {modlData ? `MRF Transfer Status - (${modlData.CASEID})` : 'Loading...'}
-    </h2>
-    <button
-      onClick={() => setTransfer(false)}
-      className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-red-300 text-3xl font-bold leading-none focus:outline-none"
-      aria-label="Close"
-    >
-      &times;
-    </button>
-  </div>
-</DialogHeader>
-  <DialogBody className="bg-slate-50 px-4 py-4">
-    <div className="shadow-md border border-gray-200 rounded-lg p-4   bg-gradient-to-br from-blue-100 via-slate-50 to-indigo-100">
-     <form className="space-y-4 text-sm text-gray-800">
-      <div className="grid grid-cols-12 gap-3">
-        {/* Previous Plant Code */}
-        <div className="col-span-12 md:col-span-3">
-          <label className="block mb-1 font-bold text-blue-700 text-xs">Current PLANT CODE</label>
-          <input
-            type="text"
-            readOnly
-            value={modlData?.PLANT || ''}
-            className="w-full font-medium bg-gray-50 border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
-          />
-        </div>
-          {/*===Current Department--*/}
-        <div className="col-span-12 md:col-span-3">
-          <label className="block mb-1 font-bold text-blue-700 text-xs">Current Department</label>
-          <input
-            type="text"
-            readOnly
-            value={modlData?.DEPT || ''} 
-            className="w-full bg-gray-50 border font-medium border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
-          />
-        </div>
-
-        {/* Current Designation */}
-        <div className="col-span-12 md:col-span-3">
-          <label className="block mb-1 font-bold text-blue-700 text-xs">Current PLANT DESGN</label>
-          <input
-            type="text"
-            readOnly
-            value={modlData?.MANPOWER_DESG || ''}
-            className="w-full bg-gray-50 border font-medium border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
-          />
-        </div>
-
-        {/* Status */}
-        <div className="col-span-12 md:col-span-3">
-          <label className="block mb-1 font-bold text-blue-700 text-xs">Status <span className="text-red-500">*</span></label>
-          <select
-            value={form.status}
-            onChange={(e) => setForm({...form, status: e.target.value })}
-            className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
-          >
-            <option value="" disabled>Select Status</option>
-            {statusOptions.map((status) => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
-          {errors.status && <p className="text-red-500 font-medium text-xs mt-1">{errors.status}</p>}
-        </div>
-        {/*Reverted to */}
-        {
-           form.status=="Reverted" && (
-            <div className="col-span-12 md:col-span-3">
-            <label className="block mb-1 font-bold text-blue-700 text-xs">Reverted To</label>
-            <input
-              type="text"
-              readOnly
-              value={modlData?.RAISER || ''}
-              className="w-full bg-gray-50 border font-medium border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
-            />
-          </div>
-           )
-        }
-      {/* Current Plant */}
-    {form.status=="Transfer" && (
-        <div className="col-span-12 md:col-span-3">
-          <label className="block mb-1 font-bold text-blue-700 text-xs"> Plant {(form.status === 'Transfer') && <span className="text-red-500">*</span>}</label>
-          <select
-                value     = {form.currPlant}
-                onChange  = {(e) => setForm({...form,currPlant:e.target.value})}
-                disabled  = {form.status !== 'Transfer'}
-                className ="w-full bg-white border font-medium border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100"
+    <div className="min-h-screen p-6 overflow">
+      < div className="max-w-7xl w-full mx-auto p-10 
+                rounded-3xl shadow-2xl 
+                border border-gray-300 
+                bg-gradient-to-br from-pink-100 via-gray-50 to-gray-100">
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-2">
+                  ManPower Hr Management
+                </h1>
+                <p className="text-gray-600 text-lg">Streamline HR requisitions and track status updates efficiently</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={fetchData}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50"
                 >
-              <option value="" disabled>Select Plant</option>
-              {
-                plantCodes.map((plant)=>
-                (
-                  <option value={plant.PLANT_NAME}>{plant.PLANT_NAME}</option>
-                ))
-              }
-          </select>
-          {errors.currPlant && <p className="text-red-500 font-medium text-xs mt-1">{errors.currPlant}</p>}
-        </div>
-        )
-      }
-        {/* EMP ID */}
-      {form.status !== 'WIP' && form.status !== 'Reverted' && (
-        <div className="col-span-12 md:col-span-3">
-          <label className="block mb-1 font-bold text-blue-700 text-xs">
-            EMP ID {(form.status === 'Joined' || form.status === 'Transfer') && <span className="text-red-500">*</span>}
-          </label>
-          {form.status === 'Joined' ? (
-            <input
-              type="text"
-              value={form.EMPID}
-              onChange={(e) => setForm({ ...form, EMPID: e.target.value })}
-              className="w-full bg-white border font-medium border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
-            />
-          ) : (
-            <select
-              value={form.EMPID}
-              onChange={(e) => {
-                setForm({ ...form, EMPID: e.target.value });
-                empDetailsEmpId(e.target.value); // This should update empDepartDesign.dept and empDepartDesign.designation accordingly
-              }}
-              className="w-full bg-white border font-medium border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100"
-            >
-              <option value="" disabled>Select EMPID</option>
-              {mhcemps.map((emp) => (
-                <option key={emp.EMP_ID} value={emp.EMP_ID}>
-                  {`${emp.EMP_ID}-${emp.EMP_NAME}`}
-                </option>
-              ))}
-            </select>
+                  <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            {/* Stats Dashboard */}
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow duration-200">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl">
+                    <Activity className="w-6 h-6 text-blue-700" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-medium">Total Cases</p>
+                    <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow duration-200">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-gradient-to-br from-amber-100 to-amber-200 rounded-xl">
+                    <Clock className="w-6 h-6 text-amber-700" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-amber-700 font-medium">Work in Progress</p>
+                    <p className="text-2xl font-bold text-amber-800">{stats.wip}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow duration-200">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-xl">
+                    <CheckCircle className="w-6 h-6 text-emerald-700" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-emerald-700 font-medium">Joined</p>
+                    <p className="text-2xl font-bold text-emerald-800">{stats.joined}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow duration-200">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl">
+                    <ArrowUpRight className="w-6 h-6 text-blue-700" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-blue-700 font-medium">Transfers</p>
+                    <p className="text-2xl font-bold text-blue-800">{stats.transfer}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow duration-200">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-gradient-to-br from-red-100 to-red-200 rounded-xl">
+                    <XCircle className="w-6 h-6 text-red-700" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-red-700 font-medium">Reverted</p>
+                    <p className="text-2xl font-bold text-red-800">{stats.reverted}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Search and Filters */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <input
+                    type="text"
+                    placeholder="Search cases, departments, employees..."
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all duration-200"
+                  />
+                </div>
+                <button className="flex items-center gap-2 px-6 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors duration-200">
+                  <Filter className="w-4 h-4" />
+                  Advanced Filters
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Data Table */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            {loading && (
+              <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10">
+                <div className="flex items-center gap-3">
+                  <RefreshCw className="w-5 h-5 animate-spin text-blue-600" />
+                  <span className="text-gray-600">Loading...</span>
+                </div>
+              </div>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead className="bg-gradient-to-r from-gray-300 to-gray-200 border-b border-gray-200">
+                  <tr>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-12 border-r border-gray-300">S.NO</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-20 border-r border-gray-300">Plant</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-24 border-r border-gray-300">Case ID</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-24 border-r border-gray-300">Department</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-28 border-r border-gray-300">Designation</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-20 border-r border-gray-300">Status</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-20 border-r border-gray-300">EMP ID</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-32 border-r border-gray-300">Remarks</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-700 w-28">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {paginatedData.map((row, index) => (
+                    <tr key={row.id} className="hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 transition-all duration-200 group">
+                      <td className="px-4 py-3 text-xs text-gray-900 font-medium border-r border-gray-200">
+                        {(currentPage - 1) * pageSize + index + 1}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-900 border-r border-gray-200">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-blue-100 rounded-lg group-hover:bg-blue-200 transition-colors duration-200">
+                            <Building className="w-3 h-3 text-blue-600" />
+                          </div>
+                          <span className="font-medium truncate">{row.PLANT}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer truncate border-r border-gray-200">
+                        {row.CHILD_CASEID}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-900 border-r border-gray-200">
+                        <div className="flex items-center gap-1.5">
+                          <Users className="w-3 h-3 text-gray-500 flex-shrink-0" />
+                          <span className="truncate">{row.DEPT}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-900 border-r border-gray-200">
+                        <div className="flex items-center gap-1.5">
+                          <Briefcase className="w-3 h-3 text-gray-500 flex-shrink-0" />
+                          <span className="truncate">{row.MANPOWER_DESG}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 border-r border-gray-200">
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold border ${getStatusColor(row.STATUS)}`}>
+                          {getStatusIcon(row.STATUS)}
+                          {row.STATUS}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-900 border-r border-gray-200">
+                        {row.EMPID && (
+                          <div className="flex items-center gap-1.5">
+                            <User className="w-3 h-3 text-gray-500 flex-shrink-0" />
+                            <span className="truncate">{row.EMPID}</span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-600 border-r border-gray-200">
+                        <div className="truncate max-w-32" title={row.REMARKS}>
+                          {row.REMARKS}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleStatusClick(row.CHILD_CASEID)}
+                            className="flex items-center gap-1 px-2 py-1.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-200 text-xs font-medium shadow-sm hover:shadow-md"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            Update
+                          </button>
+                          <button
+                            onClick={() => handleHistoryClick(row.CHILD_CASEID)}
+                            className="flex items-center gap-1 px-2 py-1.5 bg-gradient-to-r from-[rgba(7,13,145,0.8)] to-[rgba(72,13,145,0.8)] text-white rounded-lg hover:from-gray-600 hover:to-gray-700 transition-all duration-200 text-xs font-medium shadow-sm hover:shadow-md"
+                          >
+                            <History className="w-3 h-3" />
+                            History
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="border-t border-gray-200 px-6 py-4 bg-gray-50">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <span>Show</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                    className="border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value={5}>5</option>
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                    <option value={50}>50</option>
+                  </select>
+                  <span>of {filteredData.length} entries</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                    disabled={currentPage === 1}
+                    className="px-4 py-2 border border-gray-200 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors duration-200"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-gray-600 px-4">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                    disabled={currentPage === totalPages}
+                    className="px-4 py-2 border border-gray-200 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors duration-200"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Transfer Dialog - Improved Form Layout */}
+          {transferDialogOpen && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full overflow-y-auto">
+                <div className="sticky top-0 bg-gradient-to-r from-blue-300 to-indigo-300 px-6 py-3 rounded-t-2xl">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-xl font-bold">Update Status</h2>
+                      <p className="text-sm">Case ID: {modlData?.CHILD_CASEID}</p>
+                    </div>
+                    <button
+                      onClick={() => setTransferDialogOpen(false)}
+                      className="p-2 hover:bg-white hover:bg-opacity-20 rounded-xl transition-colors duration-150"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-6 overflow-y-auto max-h-[calc(95vh-112px)]">
+                  {/* Current Details Card */}
+                  <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                      <FileText className="w-5 h-5 text-blue-600" />
+                      Current Details
+                    </h3>
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                          <MapPin className="w-4 h-4" />
+                          Plant Code
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          value={modlData?.PLANT || ""}
+                          className={getFieldClass("plant")}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                          <Users className="w-4 h-4" />
+                          Department
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          value={modlData?.DEPT || ''}
+                          className={getFieldClass("dept")}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                          <Briefcase className="w-4 h-4" />
+                          Designation
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          value={modlData?.MANPOWER_DESG || ''}
+                          className={getFieldClass("designation")}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Status Update Form */}
+                  <div>
+
+                    <div className="bg-gradient-to-r from-gray-50 to-indigo-50 border border-gray-200 rounded-xl p-6">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Update Status</h3>
+
+                      {/* First Row: Status, Plant (if Transfer), EMP ID */}
+                      <div className="grid grid-cols-3 gap-4 mb-4  p-4 border-gray-500">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Status <span className="text-red-500">*</span>
+                          </label>
+                          <Select
+                            value={form.status || ""}
+                            onChange={(e) => setForm({ ...form, status: e.target.value })}
+                            displayEmpty
+                            className="w-full"
+                            sx={{
+                              height: 42,
+                              '& .MuiOutlinedInput-notchedOutline': {
+                                borderColor: '#93b3f3ff', // subtle gray border by default
+                              },
+                              '&:hover .MuiOutlinedInput-notchedOutline': {
+                                borderColor: '#a5b4fc', // lighter blue on hover
+                              },
+                              '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                borderColor: '#9092f5ff', // vibrant blue on focus
+                                boxShadow: '0 0 0 2px #6366f133'
+                              },
+                              '& .MuiSelect-select': {
+                                padding: '10px 14px',
+                                backgroundColor: '#fff', // always white
+                              },
+                              '& .Mui-disabled': {
+                                backgroundColor: '#f3f4f6',
+                              }
+                            }}
+                          >
+
+                            <MenuItem value="" disabled>
+                              <span style={{ color: "#9ca3af" }}>Select Status</span>
+                            </MenuItem>
+                            {statusOptions.slice(1).map((option) => (
+                              <MenuItem key={option} value={option}>
+                                {option}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                          {errors.status && (
+                            <p className="text-red-500 text-sm mt-1">{errors.status}</p>
+                          )}
+                        </div>
+
+                        {form.status === "Transfer" && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Plant <span className="text-red-500">*</span>
+                            </label>
+                            <select
+                              value={form.currPlant}
+                              onChange={(e) => setForm({ ...form, currPlant: e.target.value })}
+                              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                            >
+                              <option value="" disabled>Select Plant</option>
+                              {plantCodes.map((plant) => (
+                                <option key={plant.PLANT_NAME} value={plant.PLANT_NAME}>
+                                  {plant.PLANT_NAME}
+                                </option>
+                              ))}
+                            </select>
+                            {errors.currPlant && <p className="text-red-500 text-sm mt-1">{errors.currPlant}</p>}
+                          </div>
+                        )}
+
+                        {(form.status !== 'WIP' && form.status !== 'Reverted' && form.status !== '') && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              EMP ID {(form.status === 'Joined' || form.status === 'Transfer') && <span className="text-red-500">*</span>}
+                            </label>
+                            {form.status === 'Joined' ? (
+                              <input
+                                type="text"
+                                value={form.EMPID}
+                                onChange={(e) => setForm({ ...form, EMPID: e.target.value })}
+                                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                                placeholder="Enter EMP ID"
+                              />
+                            ) : (
+                              <select
+                                value={form.EMPID}
+                                onChange={(e) => {
+                                  setForm({ ...form, EMPID: e.target.value });
+                                  empDetailsEmpId(e.target.value);
+                                }}
+                                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                              >
+                                <option value="" disabled>Select EMPID</option>
+                                {mhcemps.map((emp) => (
+                                  <option key={emp.EMP_ID} value={emp.EMP_ID}>
+                                    {`${emp.EMP_ID}-${emp.EMP_NAME}`}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {errors.EMPID && <p className="text-red-500 text-sm mt-1">{errors.EMPID}</p>}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Second Row: Department, Designation, Date fields */}
+                      <div className="grid grid-cols-3 gap-4 mb-4">
+                        {(form.status === 'Transfer' || form.status === 'Joined') && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Department {form.status === 'Transfer' && <span className="text-red-500">*</span>}
+                            </label>
+                            <input
+                              type="text"
+                              value={empDepartDesign.dept || ''}
+                              onChange={(e) => setForm({ ...form, depat: e.target.value })}
+                              disabled={form.status !== 'Joined'}
+                              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 disabled:bg-gray-50"
+                              placeholder="Department"
+                            />
+                            {errors.depat && <p className="text-red-500 text-sm mt-1">{errors.depat}</p>}
+                          </div>
+                        )}
+
+                        {(form.status === 'Transfer' || form.status === 'Joined') && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Designation {form.status === 'Transfer' && <span className="text-red-500">*</span>}
+                            </label>
+                            <input
+                              type="text"
+                              value={empDepartDesign.designation || ''}
+                              onChange={(e) => setForm({ ...form, designation: e.target.value })}
+                              disabled={form.status !== 'Joined'}
+                              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 disabled:bg-gray-50"
+                              placeholder="Designation"
+                            />
+                            {errors.designation && <p className="text-red-500 text-sm mt-1">{errors.designation}</p>}
+                          </div>
+                        )}
+
+                        {form.status === "Transfer" && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Transfer Date <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              max={new Date().toISOString().split('T')[0]}
+                              value={form.transferDate}
+                              onChange={(e) => setForm({ ...form, transferDate: e.target.value })}
+                              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                            />
+                            {errors.transferDate && <p className="text-red-500 text-sm mt-1">{errors.transferDate}</p>}
+                          </div>
+                        )}
+
+                        {form.status === "Joined" && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Joined Date <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              max={new Date().toISOString().split('T')[0]}
+                              value={form.joinDate}
+                              onChange={(e) => setForm({ ...form, joinDate: e.target.value })}
+                              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                            />
+                            {errors.joinDate && <p className="text-red-500 text-sm mt-1">{errors.joinDate}</p>}
+                          </div>
+                        )}
+
+                        {form.status === 'WIP' && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Extended Date <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              value={form.extendedDate}
+                              onChange={(e) => setForm({ ...form, extendedDate: e.target.value })}
+                              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                            />
+                            {errors.extendedDate && <p className="text-red-500 text-sm mt-1">{errors.extendedDate}</p>}
+                          </div>
+                        )}
+
+                        {form.status === "Reverted" && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Reverted To
+                            </label>
+                            <input
+                              type="text"
+                              value={modlData?.RAISER || ''}
+                              disabled
+                              readOnly
+                              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-gray-50"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Third Row: Comments (full width) */}
+
+                    </div>
+                  </div>
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Comments <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={form.comments}
+                      onChange={(e) => setForm({ ...form, comments: e.target.value })}
+                      className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                      placeholder="Enter your comments here..."
+                    />
+                    {errors.comments && <p className="text-red-500 text-sm mt-1">{errors.comments}</p>}
+                  </div>
+                </div>
+
+                <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-6 py-4 rounded-b-2xl">
+                  <div className="flex items-center justify-end gap-3">
+                    <button
+                      onClick={() => setTransferDialogOpen(false)}
+                      className="px-6 py-2 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors duration-200"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleButtonClick}
+                      disabled={!form.status || loading}
+                      className="px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
+                    >
+                      {loading ? (
+                        <div className="flex items-center gap-2">
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          Updating...
+                        </div>
+                      ) : (
+                        form.status ? `Update ${form.status}` : 'Update Status'
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
-          {errors.EMPID && <p className="text-red-500 font-medium text-xs mt-1">{errors.EMPID}</p>}
+
+          {/* History Dialog with Fullscreen Toggle */}
+          {historyDialogOpen && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+              <div className={`bg-white rounded-2xl shadow-2xl overflow-y-auto transition-all duration-300 ${historyFullscreen
+                  ? 'w-[98vw] h-[98vh] max-w-none max-h-none'
+                  : 'max-w-6xl w-full max-h-[90vh]'
+                }`}>
+                <div className="sticky top-0 bg-gradient-to-r from-blue-300 to-indigo-300 px-6 py-3 rounded-t-2xl">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-xl font-bold flex items-center gap-2">
+                        <History className="w-5 h-5" />
+                        MRF Status History
+                      </h2>
+                      <p className="text-sm">Track all status changes and updates</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setHistoryFullscreen(!historyFullscreen)}
+                        className="flex items-center gap-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-xl transition-colors duration-200"
+                        title={historyFullscreen ? "Minimize" : "Fullscreen"}
+                      >
+                        {historyFullscreen ? (
+                          <Minimize className="w-4 h-4" />
+                        ) : (
+                          <Maximize className="w-4 h-4" />
+                        )}
+                      </button>
+                      <button
+                        onClick={exportToExcel}
+                        className="flex items-center gap-2 px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-xl transition-colors duration-200"
+                      >
+                        <Download className="w-4 h-4" />
+                        Export
+                      </button>
+                      <button
+                        onClick={() => {
+                          setHistoryDialogOpen(false);
+                          setHistoryFullscreen(false);
+                        }}
+                        className="p-2 hover:bg-white hover:bg-opacity-20 rounded-xl transition-colors duration-150"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-6">
+                  {/* Filter Section */}
+                  <div className="mb-6 bg-gray-50 rounded-xl p-4">
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                      <Filter className="w-4 h-4" />
+                      Filter History
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+                        <select
+                          value={historyFilters.status}
+                          onChange={(e) => handleHistoryFilterChange('status', e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                        >
+                          <option value="">All Statuses</option>
+                          {statusOptions.slice(1).map(option => (
+                            <option key={option} value={option}>{option}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">Plant</label>
+                        <select
+                          value={historyFilters.Plant}
+                          onChange={(e) => handleHistoryFilterChange('Plant', e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                        >
+                          <option value="">All Plants</option>
+                          {uniquePlants.map(plant => (
+                            <option key={plant} value={plant}>{plant}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">Designation</label>
+                        <select
+                          value={historyFilters.Design}
+                          onChange={(e) => handleHistoryFilterChange('Design', e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
+                        >
+                          <option value="">All Designations</option>
+                          {uniqueDesignations.map(designation => (
+                            <option key={designation} value={designation}>{designation}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* History Table with borders */}
+                  <div className="overflow-x-auto rounded-xl border border-gray-200 max-h-[calc(100vh-10px)]">
+                    <table className="w-full border-collapse">
+                      <thead className="bg-gray-100">
+                        <tr>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">S.No</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Status</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">EMP ID</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Current Plant</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Transfer Plant</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Designation</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Transfer Date</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Updated By</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Updated Date</th>
+                          <th className="text-left px-3 py-3 text-xs font-semibold text-gray-700 border-b border-gray-300">Remarks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredHistory.map((hist, index) => (
+                          <tr key={index} className="hover:bg-gray-50 transition-colors duration-150">
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{index + 1}</td>
+                            <td className="px-3 py-3 border-b border-r border-gray-200">
+                              <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(hist.status)}`}>
+                                {getStatusIcon(hist.status)}
+                                {hist.status}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{hist.EMPID}</td>
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{hist.Current_Plant}</td>
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{hist.Plant}</td>
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{hist.Design}</td>
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{hist.Transfer_Date}</td>
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{hist.updated_by}</td>
+                            <td className="px-3 py-3 text-xs text-gray-900 border-b border-r border-gray-200">{hist.updated_date}</td>
+                            <td className="px-3 py-3 text-xs text-gray-600 border-b border-gray-200">{hist.Remarks}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-       )}
-{/* Department */}
-{(form.status === 'Transfer' || form.status === 'Joined') && (
-  <div className="col-span-12 md:col-span-3">
-    <label className="block mb-1 font-bold text-blue-700 text-xs">
-      Department {form.status === 'Transfer' && <span className="text-red-500">*</span>}
-    </label>
-    <input
-      type="text"
-      value={empDepartDesign.dept}
-      onChange={(e) => setForm({ ...form, depat: e.target.value })}
-      disabled={form.status !== 'Joined'}  // Enabled only for Joined, disabled otherwise
-      className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100"
-    />
-    {errors.depat && <p className="text-red-500 font-medium text-xs mt-1">{errors.depat}</p>}
-  </div>
-)}
-
-{/* Designation */}
-{(form.status === 'Transfer' || form.status === 'Joined') && (
-  <div className="col-span-12 md:col-span-3">
-    <label className="block mb-1 font-bold text-blue-700 text-xs">
-      Designation {form.status === 'Transfer' && <span className="text-red-500">*</span>}
-    </label>
-    <input
-      type="text"
-      value={empDepartDesign.designation}
-      onChange={(e) => setForm({ ...form, designation: e.target.value })}
-      disabled={form.status !== 'Joined'}  // Enabled only for Joined, disabled otherwise
-      className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100"
-    />
-    {errors.designation && <p className="text-red-500 font-medium text-xs mt-1">{errors.designation}</p>}
-  </div>
-)}
-        {/* Transfer Date */}
-        {
-          form.status==="Transfer" &&(
-            <div className="col-span-12 md:col-span-3">
-              <label className="block mb-1 font-bold text-blue-700 text-xs">Transfer Date {(form.status === 'Transfer') && <span className="text-red-500">*</span>}</label>
-              <input
-                type="date"  
-                max={new Date().toISOString().split('T')[0]} // This disables future dates
-                value={form.transferDate}
-                onChange={(e) => setForm({ ...form,transferDate: e.target.value })}
-                disabled={form.status !== 'Transfer'}
-                className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100"
-              />
-              {errors.transferDate && <p className="text-red-500 font-medium text-xs mt-1">{errors.transferDate}</p>}
-            </div>
-          )
-        }
-       {
-          form.status==="Joined" &&(
-            <div className="col-span-12 md:col-span-3">
-              <label className="block mb-1 font-bold text-blue-700 text-xs">Joined Date {(form.status === 'Joined') && <span className="text-red-500">*</span>}</label>
-              <input
-                type="date"  
-                max={new Date().toISOString().split('T')[0]} // This disables future dates
-                value={form.joinDate}
-                onChange={(e) => setForm({...form,joinDate: e.target.value })}
-                disabled={form.status !== 'Joined'}
-                className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-100"
-              />
-              {errors.joinDate && <p className="text-red-500 font-medium text-xs mt-1">{errors.joinDate}</p>}
-            </div>
-          )
-        }
-     {/* Raiser Date (Auto-filled) */}
-        {form.status === 'WIP' && (
-          <div className="col-span-12 md:col-span-3">
-            <label className="block mb-1 font-bold text-blue-700 text-xs">Required Date</label>
-            <input
-              type="date"
-              value={modlData?.REQ_BY_DT|| ''} 
-              readOnly
-              className="w-full bg-gray-100 font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs"
-            />
-          </div>
-        )}
-
-        {/* Extended Date (Enable on WIP) */}
-        {form.status === 'WIP' && (
-          <div className="col-span-12 md:col-span-3">
-            <label className="block mb-1 font-bold text-blue-700 text-xs">Extended Date <span className="text-red-500">*</span></label>
-            <input
-              type="date"
-              min={new Date().toISOString().split('T')[0]}
-              value={form.extendedDate}
-              onChange={(e) => setForm({ ...form, extendedDate: e.target.value })}
-              className="w-full bg-white font-medium border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none"
-            />
-            {errors.extendedDate && <p className="text-red-500 font-medium text-xs mt-1">{errors.extendedDate}</p>}
-          </div>
-        )}
       </div>
-  {/* Comments */}
-  
-  <div>
-    <label className="block mb-1 font-bold text-blue-700 text-xs">
-      Comments {form.status && <span className="text-red-500">*</span>}
-    </label>
-    <textarea
-      rows="2"
-      value={form.comments}
-      onChange={(e) => setForm({...form,comments: e.target.value})}
-      className="w-full bg-white border font-medium border-gray-300 rounded-md px-1 py-1 text-xs resize-none focus:ring-2 focus:ring-blue-400 focus:outline-none"></textarea>
-    {errors.comments && <p className="text-red-500 font-medium text-xs mt-1">{errors.comments}</p>}
-  </div>
-</form>
     </div>
-  </DialogBody>
-
-  <DialogFooter className="bg-gray-50 px-4 py-2 rounded-b-xl flex justify-end gap-3">
-  <Button
-    type="button"
-    onClick={handleButtonClick}
-    className="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-1.5 rounded-md font-medium"
-  >
-    {form.status === 'Transfer' ?'Transfer': form.status === 'Reverted'? "Revert":"Save"}
-  </Button>
-  <Button
-    onClick={() => setTransfer(false)}
-    className="bg-gray-200 hover:bg-gray-300 text-sm text-gray-800 px-4 py-1.5 rounded-md font-medium">
-    Close
-  </Button>
-  </DialogFooter>
-</Dialog>
-
-  <Paper sx={{
-    width: '100%',
-    padding: 2,
-    border: '1px solid gray',
-    borderRadius: '8px',
-  }}>
-    <Box sx={{ mb: 2, width: '70%' }}>
-      <TextField
-        variant="outlined"
-        size="small"
-        placeholder="Search..."
-        value={searchText}
-        onChange={(e) => setSearchText(e.target.value)}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchIcon sx={{ color: '#8e7ad5' }} />
-            </InputAdornment>
-          ),
-        }}
-      />
-    </Box>;
-
-    <Box sx={{ width: '100%', height: '100%', borderRadius: '10px' }}>
-      <DataGrid
-        rows={filteredData}
-        columns={columns}
-        getRowId={(row) => row.id}
-        paginationModel={paginationModel}
-        onPaginationModelChange={setPaginationModel}
-        pageSizeOptions={[5, 10, 20]}
-        autoHeight={false}
-        rowHeight={50}
-        columnHeaderHeight={50}
-        sx={{
-          width: '100%',
-          height: '80%',
-          '& .MuiDataGrid-columnHeaders': {
-            backgroundColor: '#CDC1FF',
-          },
-          '& .MuiDataGrid-columnHeader': {
-            backgroundColor: '#CDC1FF',
-            fontWeight: 'bold',
-          },
-          '& .MuiDataGrid-columnHeaderTitle': {
-            fontWeight: 'bold',
-            color: '#000',
-          },
-          '& .MuiDataGrid-row:hover': {
-            backgroundColor: '#f0f9ff',
-          },
-          '& .even-row': {
-            backgroundColor: '#F2F2F2',
-          },
-          fontSize: '13px',
-          color: 'black',
-        }}
-      />
-    </Box>
-  </Paper>
-    </>
-  )
+  );
 };
+
 export default ManPowerHrList;

@@ -4,7 +4,7 @@ import {useNavigate} from 'react-router-dom';
 
 import { Link } from 'react-router-dom';
 import { RxDashboard } from "react-icons/rx";
-import { FaRegImage } from "react-icons/fa";
+import { FaFileInvoiceDollar, FaRegImage } from "react-icons/fa";
 import { FiUsers } from "react-icons/fi";
 import { RiProductHuntLine } from "react-icons/ri";
 import { TbCategory } from "react-icons/tb";
@@ -120,13 +120,64 @@ const Sidebar = () => {
     {context.isSidebarOpen && <span>StationeryStock</span>}
   </Button>
 </Link>):""}
-{token.Is_Employee==0?(<Link to="/manPowerUploadlist">
-  <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
-  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
-    <HiOutlineUsers className='text-[25px]' />
-    {context.isSidebarOpen && <span>MrfUploadlist</span>}
-  </Button>
-</Link>):""}
+
+
+  {token.Is_Employee == 0 && (
+  <li>
+    {/* Main Menu - MrfUpload */}
+    <Button
+      className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)] 
+        !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'
+      onClick={() => isOpenSubMenu(2)}
+    >
+      <HiOutlineUsers className='text-[25px]' />
+      {context.isSidebarOpen && <span>MrfUpload</span>}
+      <span className='ml-auto w-[30px] flex items-center justify-center'>
+        <FaAngleDown
+          className={`transition-all ${submenuIndex === 2 ? 'rotate-180' : ''}`}
+        />
+      </span>
+    </Button>
+
+    {/* Sub Menu */}
+    <Collapse isOpened={submenuIndex === 2}>
+      <ul className='w-full'>
+
+
+
+        <li className='w-full'>
+          
+    <Link to="/ManpowerUploadForm">
+         <Button className='!text-[rgba(255,255,255,0.85)] !capitalize !justify-start !w-full 
+              !text-[13px] !font-[700] !pl-9 flex gap-3 hover:!bg-[rgba(255,255,255,0.05)]'>
+              <span className='block w-[8px] h-[8px] rounded-full bg-[rgba(255,255,255,0.3)]'></span>
+              Upload Form
+            </Button>
+            </Link>
+            
+          <Link to="/manPowerUploadlist">
+            <Button className='!text-[rgba(255,255,255,0.85)] !capitalize !justify-start !w-full 
+              !text-[13px] !font-[700] !pl-9 flex gap-3 hover:!bg-[rgba(255,255,255,0.05)]'>
+              <span className='block w-[8px] h-[8px] rounded-full bg-[rgba(255,255,255,0.3)]'></span>
+            Uploadlist
+            </Button>
+          </Link>
+        </li>
+
+        {/* <li className='w-full'>
+          <Link to="/mrfUploadEdit">
+            <Button className='!text-[rgba(255,255,255,0.85)] !capitalize !justify-start !w-full 
+              !text-[13px] !font-[700] !pl-9 flex gap-3 hover:!bg-[rgba(255,255,255,0.05)]'>
+              <span className='block w-[8px] h-[8px] rounded-full bg-[rgba(255,255,255,0.3)]'></span>
+              MrfEdit
+            </Button>
+          </Link>
+        </li> */}
+      </ul>
+    </Collapse>
+  </li>
+)}
+
 
 {token.Is_Employee==0?(<Link to="/mapower_hr_list">
   <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]

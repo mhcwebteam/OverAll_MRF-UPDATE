@@ -51,6 +51,7 @@ const Login = () =>
         Is_Employee: loginData.data.employee.Is_Employee,
         Emp_Category:loginData.data.employee.Emp_Category
       };
+    
       localStorage.setItem('userInfo', JSON.stringify(userInfo));
       navigate('/dashboard', { state: { refresh: true } });
     } catch (error) {
