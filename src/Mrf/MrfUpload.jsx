@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import { API_BASE_URL } from '../config/config';
 
 const FileUpload = () => {
 
@@ -54,7 +55,7 @@ const FileUpload = () => {
     formData.append('PlantCode', plantCode);
     
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/manpower-upload', {
+      const response = await fetch(`${API_BASE_URL}/manpower-upload`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${userToken.token}` },
         body: formData,
@@ -62,7 +63,7 @@ const FileUpload = () => {
       
       const data = await response.json();
       setPostData(data);
-console.log(data,"data222")
+
 
       
       if (!response.ok) throw new Error(data.error || 'Unknown error');
@@ -93,7 +94,7 @@ console.log(data,"data222")
       });
     }
   };
-console.log(data,"clear it!!!!");
+
 
   return (
     <div className="max-w-md mx-auto mt-12 p-8 bg-white rounded-2xl shadow-lg border border-blue-300 hover:shadow-2xl transition-shadow duration-300">

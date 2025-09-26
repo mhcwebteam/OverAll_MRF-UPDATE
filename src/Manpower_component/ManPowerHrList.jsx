@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo, useEffect } from 'react';
 import axios from 'axios';
 import { useLocation, useNavigate } from "react-router-dom";
@@ -36,6 +35,7 @@ import {
   Minimize
 } from 'lucide-react';
 import { MenuItem, Select } from '@mui/material';
+import { API_BASE_URL } from '../config/config';
 
 const ManPowerHrList = () => {
   const [searchText, setSearchText] = useState('');
@@ -49,7 +49,7 @@ const ManPowerHrList = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
-  const [historyFullscreen, setHistoryFullscreen] = useState(false); // New state for fullscreen
+  const [historyFullscreen, setHistoryFullscreen] = useState(false);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [userToken] = useState(() => JSON.parse(localStorage.getItem('userInfo')) || {});
@@ -59,6 +59,7 @@ const ManPowerHrList = () => {
   const [empDepartDesign, setempData] = useState([]);
   const [mhcemps, setMHCEmployees] = useState([]);
   const [modlData, setModlData] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const [filters, setFilters] = useState({
     status: "",
@@ -72,12 +73,29 @@ const ManPowerHrList = () => {
     updated_date: "",
     Remarks: "",
   });
+  
   const [historyFilters, setHistoryFilters] = useState({
     status: "",
     Plant: "",
     Design: ""
   });
-  const [loading, setLoading] = useState(false);
+
+  // Initialize form state
+  const getInitialFormState = () => ({
+    status: '',
+    prevPlant: '',
+    EMPID: '',
+    currPlant: '',
+    designation: '',
+    transferDate: '',
+    currentDate: '',
+    joinDate: "",
+    depat: "",
+    comments: '',
+    extendedDate: ''
+  });
+
+  const [form, setForm] = useState(getInitialFormState());
 
   // Status color mapping
   const getStatusColor = (status) => {
@@ -150,7 +168,7 @@ const ManPowerHrList = () => {
       try {
         setLoading(true);
         // Fetch departments and designations
-        const deptResponse = await axios.get('http://127.0.0.1:8000/api/dept', {
+        const deptResponse = await axios.get(`${API_BASE_URL}/dept`, {
           headers: {
             Accept: 'application/json',
             Authorization: `Bearer ${userToken.token}`,
@@ -200,7 +218,7 @@ const ManPowerHrList = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('http://127.0.0.1:8000/api/hr_requisition_list', {
+      const response = await axios.get(`${API_BASE_URL}/hr_requisition_list`, {
         headers: {
           "Content-Type": "application/json",
           Accept: 'application/json',
@@ -225,7 +243,7 @@ const ManPowerHrList = () => {
   const statusHistoryTable = async (child_caseId) => {
     try {
       setLoading(true);
-      const statusData = await fetch('http://127.0.0.1:8000/api/mrf_status_history', {
+      const statusData = await fetch(`${API_BASE_URL}/mrf_status_history`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -250,7 +268,7 @@ const ManPowerHrList = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchData();
-    },500);
+    }, 500);
     return () => clearTimeout(timer);
   }, []);
 
@@ -261,20 +279,6 @@ const ManPowerHrList = () => {
   useEffect(() => {
     if (!userToken.token) navigate('/');
   }, [navigate, userToken?.token]);
-
-  const [form, setForm] = useState({
-    status: '',
-    prevPlant: '',
-    EMPID: '',
-    currPlant: '',
-    designation: '',
-    transferDate: '',
-    currentDate: '',
-    joinDate: "",
-    depat: "",
-    comments: '',
-    extendedDate: ''
-  });
 
   const validateForm = () => {
     const newErrors = {};
@@ -326,7 +330,7 @@ const ManPowerHrList = () => {
         Designation: form.status === 'Transfer' ? empDepartDesign.designation : form.status === 'Joined' ? form.designation : null,
         Department: form.status === 'Transfer' ? empDepartDesign.dept : form.status === 'Joined' ? form.depat : null
       };
-      const response = await axios.post('http://127.0.0.1:8000/api/hr_status_update_history', payload, {
+      const response = await axios.post(`${API_BASE_URL}/hr_status_update_history`, payload, {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -334,22 +338,11 @@ const ManPowerHrList = () => {
         },
       });
       Swal.fire('Success', response.data.message || 'Status updated successfully!', 'success');
+      setEmpDepartDesign({ dept: "", designation: "" }); 
       setTransferDialogOpen(false);
       fetchData();
-      // Reset form
-      setForm({
-        status: '',
-        prevPlant: '',
-        EMPID: '',
-        currPlant: '',
-        designation: '',
-        transferDate: '',
-        currentDate: '',
-        extendedDate: '',
-        joinDate: "",
-        depat: '',
-        comments: '',
-      });
+      // Reset form only on successful submission
+      setForm(getInitialFormState());
       setErrors({});
     } catch (error) {
       console.error('Submit error:', error);
@@ -418,6 +411,8 @@ const ManPowerHrList = () => {
 
   const handleStatusClick = (caseId) => {
     setModalChildCaseId(caseId);
+    setForm(getInitialFormState()); // Reset form when opening for a new case
+    setErrors({});
     setTransferDialogOpen(true);
   };
 
@@ -768,18 +763,18 @@ const ManPowerHrList = () => {
                             sx={{
                               height: 42,
                               '& .MuiOutlinedInput-notchedOutline': {
-                                borderColor: '#93b3f3ff', // subtle gray border by default
+                                borderColor: '#93b3f3ff',
                               },
                               '&:hover .MuiOutlinedInput-notchedOutline': {
-                                borderColor: '#a5b4fc', // lighter blue on hover
+                                borderColor: '#a5b4fc',
                               },
                               '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                borderColor: '#9092f5ff', // vibrant blue on focus
+                                borderColor: '#9092f5ff',
                                 boxShadow: '0 0 0 2px #6366f133'
                               },
                               '& .MuiSelect-select': {
                                 padding: '10px 14px',
-                                backgroundColor: '#fff', // always white
+                                backgroundColor: '#fff',
                               },
                               '& .Mui-disabled': {
                                 backgroundColor: '#f3f4f6',
@@ -866,9 +861,13 @@ const ManPowerHrList = () => {
                             </label>
                             <input
                               type="text"
-                              value={empDepartDesign.dept || ''}
+                              value={
+                                form.status === "Transfer"
+                                  ? empDepartDesign.dept || ""
+                                  : form.depat || ""
+                              }
                               onChange={(e) => setForm({ ...form, depat: e.target.value })}
-                              disabled={form.status !== 'Joined'}
+                              disabled={form.status === 'Transfer'}
                               className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 disabled:bg-gray-50"
                               placeholder="Department"
                             />
@@ -883,9 +882,13 @@ const ManPowerHrList = () => {
                             </label>
                             <input
                               type="text"
-                              value={empDepartDesign.designation || ''}
+                            value={
+                                form.status === "Transfer"
+                                  ? empDepartDesign.designation|| ""
+                                  : form.designation || ""
+                              }
                               onChange={(e) => setForm({ ...form, designation: e.target.value })}
-                              disabled={form.status !== 'Joined'}
+                              disabled={form.status === 'Transfer'}
                               className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 disabled:bg-gray-50"
                               placeholder="Designation"
                             />
@@ -1007,8 +1010,8 @@ const ManPowerHrList = () => {
           {historyDialogOpen && (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
               <div className={`bg-white rounded-2xl shadow-2xl overflow-y-auto transition-all duration-300 ${historyFullscreen
-                  ? 'w-[98vw] h-[98vh] max-w-none max-h-none'
-                  : 'max-w-6xl w-full max-h-[90vh]'
+                ? 'w-[98vw] h-[98vh] max-w-none max-h-none'
+                : 'max-w-6xl w-full max-h-[90vh]'
                 }`}>
                 <div className="sticky top-0 bg-gradient-to-r from-blue-300 to-indigo-300 px-6 py-3 rounded-t-2xl">
                   <div className="flex items-center justify-between">

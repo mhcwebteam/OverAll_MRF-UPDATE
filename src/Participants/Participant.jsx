@@ -19,6 +19,10 @@ import DataFlow from '../DataFlow/DataFlow.jsx';
 import ManPowerView from '../Manpower_component/ManPowerView.jsx';
 import { ArrowLeftIcon, BriefcaseIcon, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { API_BASE_URL } from '../config/config.jsx';
+
+
+
 ChartJS.register(ArcElement, ChartTooltip, ChartLegend);
 
 const Participant = () => {
@@ -40,7 +44,7 @@ const Participant = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/participants', {
+        const response = await axios.get(`${API_BASE_URL}/participants`, {
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
@@ -76,7 +80,7 @@ const Participant = () => {
     }
     setFlowLoading(true);
     try {
-      const response = await axios.get(`http://127.0.0.1:8000/api/stationary/${caseId}/${processname}`, {
+      const response = await axios.get(`${API_BASE_URL}/stationary/${caseId}/${processname}`, {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",

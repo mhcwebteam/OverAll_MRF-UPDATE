@@ -10,6 +10,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
+import { API_BASE_URL } from '../config/config';
 
 
 const DataTable = () => 
@@ -132,7 +133,7 @@ const loaderStyle = {
         }).then(async (result) => {
           if (result.isConfirmed) {
                   try {
-                      const response = await fetch("http://172.20.0.12:8085/StationeryApis/api/hod_approve", {
+                      const response = await fetch(`${API_BASE_URL}/hod_approve`, {
                           method: "PUT",
                           headers: { 
                               "Content-Type": "application/json",
@@ -189,7 +190,7 @@ const loaderStyle = {
           }).then(async(result) => {
             if (result.isConfirmed) {
               try {
-                  const response = await fetch("http://172.20.0.12:8085/StationeryApis/api/hod_approve", {
+                  const response = await fetch(`${API_BASE_URL}/hod_approve`, {
                       method: "PUT",
                       headers: { 
                           "Content-Type": "application/json",

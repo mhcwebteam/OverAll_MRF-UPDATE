@@ -38,6 +38,7 @@ import {
 import { Add, Edit, FileUpload, FilterList } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import MrfFileUpload from './MrfUpload';
+import { API_BASE_URL } from '../config/config';
 
 const MrfUploadList = () => {
 
@@ -71,6 +72,11 @@ const MrfUploadList = () => {
     actual_requirement: '',
     department: '',
   });
+
+
+  
+
+
 
   const validateModalForm = () => {
     const newErrors = {};
@@ -170,7 +176,7 @@ const MrfUploadList = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('http://127.0.0.1:8000/api/manpower-upload-get', {
+      const response = await axios.get(`${API_BASE_URL}/manpower-upload-get`, {
         headers: {
           "Content-Type": "application/json",
           Accept: 'application/json',
@@ -227,8 +233,9 @@ const MrfUploadList = () => {
 
   useEffect(() => {
     const fetchDeptAndDesg = async () => {
+
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/dept', {
+        const response = await axios.get(`${API_BASE_URL}/dept`, {
           headers: {
             Accept: 'application/json',
             Authorization: `Bearer ${userToken.token}`,
@@ -236,6 +243,7 @@ const MrfUploadList = () => {
         });
         const departments = response.data.departments;
         const designations = response.data.designations;
+      
         setDeptList(departments);
         setDesgList(designations);
       } catch (error) {
@@ -244,6 +252,60 @@ const MrfUploadList = () => {
     };
     fetchDeptAndDesg();
   }, []);
+
+const handleEditSubmit = async () => {
+console.log({
+        mrf_id: form.mrf_id,
+        Total_Requirement: form.total_requirement,
+        Designation: form.designation,
+        Emp_Name: form.emp_name,
+        Plant_code: form.plant_code,
+        Availability: form.availability,
+        Actual_Requirement: form.actual_requirement,
+        Department: form.department,
+      },"helloooooooooo");
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/mrfUploadDataUpdate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Bearer ${userToken.token}`,
+      },
+      body: JSON.stringify({
+        mrf_id: form.mrf_id,
+        Total_Requirement: form.total_requirement,
+        Designation: form.designation,
+        Emp_Name: form.emp_name,
+        Plant_code: form.plant_code,
+        Availability: form.availability,
+        Actual_Requirement: form.actual_requirement,
+        Department: form.department,
+        // add other fields if backend accepts
+      }),
+    });
+
+    const result = await response.json();
+    if (result.status === 200) {
+      Swal.fire('Updated!', 'Manpower Upload details updated successfully.', 'success');
+      fetchData();  // refresh list
+      setTransfer(false); // close modal
+    } else {
+      Swal.fire('Error!', 'Failed to update data.', 'error');
+    }
+  } catch (error) {
+    console.error('Error updating:', error);
+    Swal.fire('Error!', 'Failed to update data.', 'error');
+  }
+};
+
+
+
+
+
+
+
 
   const handleModalSubmit = async (e) => {
     e.preventDefault();
@@ -271,8 +333,9 @@ const MrfUploadList = () => {
         return;
       }
 
-      // Call API
-      const response = await fetch("http://127.0.0.1:8000/api/mrf-Upload-data", {
+
+
+      const response = await fetch(`${API_BASE_URL}/mrf-Upload-data`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -330,125 +393,8 @@ const MrfUploadList = () => {
     }
   };
 
-  // const handleModalSubmit = async (e) => {
-  //   e.preventDefault();
+  
 
-  //   console.log(userToken.token, "token");
-
-  //   try {
-  //     // Call API first
-  //     const response = await fetch("http://127.0.0.1:8000/api/mrf-Upload-data", {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         "Accept": "application/json",
-  //         Authorization: `Bearer ${userToken.token}`,
-  //       },
-  //       body: JSON.stringify({
-  //         Plant_code: plantCode,
-  //         Department: selectedDept,
-  //         Designation: selectedDesignation,
-  //         Total_Requirement: parseInt(totalReq) || 0,
-  //         Availability: parseInt(availabilityAdd) || 0,
-  //         Actual_Requirement: parseInt(actualReqAdd) || 0
-  //       }),
-  //     });
-
-  //     if (!response.ok) {
-  //       throw new Error("Failed to save data");
-  //     }
-
-  //     const result = await response.json();
-  //     console.log(result, "response result");
-
-  //     // Check if this exact combination already exists
-  //     const existingRow = data.find(
-  //       (row) => 
-  //         row.Plant_code === plantCode && 
-  //         row.Department === selectedDept && 
-  //         row.Designation === selectedDesignation
-  //     );
-
-  //     if (existingRow) {
-  //       Swal.fire(
-  //         "Warning",
-  //         "This combination of Plant, Department, and Designation already exists",
-  //         "warning"
-  //       );
-  //       return;
-  //     }
-
-  //     // Create a new individual row using the form values
-  //     const newRow = {
-  //       mrf_id: result.mrf_id || `temp_${Date.now()}`, // Use API response ID or temp ID
-  //       Plant_code: plantCode,
-  //       Department: selectedDept,
-  //       Designation: selectedDesignation,
-  //       Total_Requirement: parseInt(totalReq) || 0,
-  //       Availability: parseInt(availabilityAdd) || 0,
-  //       Actual_Requirement: parseInt(actualReqAdd) || 0,
-  //       created_at: new Date().toISOString(),
-  //       Emp_Name: '', // These can be filled later when editing
-  //     };
-
-  //     // Add the new row to the data
-  //     setData((prevData) => [newRow, ...prevData]);
-
-  //     Swal.fire("Success", "Data saved successfully", "success");
-
-  //     // Reset form + close modal
-  //     setIsAddModalOpen(false);
-  //     setPlantCode("");
-  //     setSelectedDept("");
-  //     setSelectedDesignation("");
-  //     setTotalReq("");
-  //     setAvailabilityAdd("");
-  //     setActualReqAdd("");
-
-  //   } catch (error) {
-  //     console.error(error);
-  //     Swal.fire("Error", "Something went wrong while saving data", "error");
-  //   }
-  // };
-
-
-  //   // if (!validateForm()) return;
-
-  //   try {
-  //     setLoading(true);
-  //     const response = await fetch("http://127.0.0.1:8000/api/mrf-Upload-data", {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         "Accept": "application/json",
-  //         Authorization: `Bearer ${userToken.token}`,
-  //       },
-  //       body: JSON.stringify({
-  //         Plant_code: plantCode,
-  //         Department: selectedDept,
-  //         Designation: selectedDesignation,
-  //         Total_Requirement: parseInt(totalReq) || 0,
-  //         Availability: parseInt(availabilityAdd) || 0,
-  //         Actual_Requirement: parseInt(actualReqAdd) || 0
-  //       }),
-  //     });
-
-  //     const result = await response.json();
-  //     if (result.status === 200) {
-  //       Swal.fire('Updated!', 'Manpower Upload details updated successfully.', 'success');
-  //       fetchData();
-  //       setTransfer(false);
-  //     } else {
-  //       Swal.fire('Error!', 'Failed to update data.', 'error');
-  //     }
-  //   } catch (error) {
-  //     console.error('Error updating:', error);
-  //     Swal.fire('Error!', 'Failed to update data.', 'error');
-  //   } finally {
-  //     setLoading(false);
-
-  //   }
-  // };
 
   const filteredData = data.filter((row) => {
     const matchesSearch =
@@ -618,7 +564,7 @@ const MrfUploadList = () => {
                       <input
                         type="text"
                         readOnly
-                        value={form.emp_name || ''}
+                        value={form?.emp_name || ''}
                         className={getFieldClass("emp_name")}
                       />
                     </div>
@@ -707,7 +653,7 @@ const MrfUploadList = () => {
                     Cancel
                   </button>
                   <button
-                    onClick={handleModalSubmit}
+                    onClick={handleEditSubmit}
                     disabled={loading}
                     className="px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl hover:from-blue-500 hover:to-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
                   >
@@ -921,13 +867,13 @@ const MrfUploadList = () => {
                           >
                             <option value="">Select Department</option>
                             {deptList?.map((dept, idx) => (
-                              <option key={idx} value={dept.DEPT}>
-                                {dept.DEPT}
+                              <option key={idx} value={dept?.DEPT}>
+                                {dept?.DEPT}
                               </option>
                             ))}
                           </select>
                           {modalErrors.selectedDept && (
-                            <p className="text-red-500 text-sm mt-1">{modalErrors.selectedDept}</p>
+                            <p className="text-red-500 text-sm mt-1">{modalErrors?.selectedDept}</p>
                           )}
                         </div>
 
@@ -945,8 +891,8 @@ const MrfUploadList = () => {
                           >
                             <option value="">Select Designation</option>
                             {desgList?.map((desg, idx) => (
-                              <option key={idx} value={desg.DESIG}>
-                                {desg.DESIG}
+                              <option key={idx} value={desg?.DESIG}>
+                                {desg?.DESIG}
                               </option>
                             ))}
                           </select>

@@ -13,6 +13,7 @@ import { FaCheckCircle, FaExclamationCircle, FaTimesCircle, FaChartPie } from 'r
 import { Chart as ChartJS, ArcElement, Tooltip as ChartTooltip, Legend as ChartLegend, } from 'chart.js';
 import { ArrowLeftIcon, BriefcaseIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { API_BASE_URL } from '../config/config';
 ChartJS.register(ArcElement, ChartTooltip, ChartLegend);
 
 
@@ -31,7 +32,7 @@ const Inbox = () => {
     setLoading(true);
     try 
     {
-      const response = await axios.get('http://127.0.0.1:8000/api/getData', {
+      const response = await axios.get(`${API_BASE_URL}/getData`, {
         headers: 
         {
           "Content-Type": "application/json",

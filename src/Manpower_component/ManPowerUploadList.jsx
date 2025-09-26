@@ -11,6 +11,7 @@ import { Doughnut } from 'react-chartjs-2';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts';
 import { FaCheckCircle, FaExclamationCircle, FaTimesCircle, FaChartPie } from 'react-icons/fa';
 import { Chart as ChartJS, ArcElement, Tooltip as ChartTooltip, Legend as ChartLegend, } from 'chart.js';
+import { API_BASE_URL } from '../config/config';
 ChartJS.register(ArcElement, ChartTooltip, ChartLegend);
 
 
@@ -28,7 +29,7 @@ const ManPowerUploadList = () => {
     setLoading(true);
     try 
     {
-      const response = await axios.get('http://127.0.0.1:8000/api/getData', {
+      const response = await axios.get(`${API_BASE_URL}/getData`, {
         headers: 
         {
           "Content-Type": "application/json",
@@ -37,7 +38,7 @@ const ManPowerUploadList = () => {
         }
       });
       const responseData = response.data.allAprvls || [];
-      console.log(responseData);
+    
       setData(responseData);
     } 
     catch (error) 

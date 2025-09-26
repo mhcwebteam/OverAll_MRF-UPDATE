@@ -25,6 +25,7 @@ import ManPowerFlow from './DataFlow/DataFlow.jsx';
 import ManPowerHrList from './Manpower_component/ManPowerHrList.jsx';
 import DashboardMrf from './Manpower_component/DashboardMrf.jsx';
 import MrfUploadList1 from './Mrf/MrfUploadEdit.jsx';
+import Modules from './Modules/Modules.jsx';
 
 const MyContext = createContext();
 
@@ -35,15 +36,21 @@ function App() {
     {
       path: "/",
       exact: true,
-      element: <MainPage/>
-    },
-    {
-      path: '/login',
-      exact: true,
       element: <Login/>
     },
     {
-      element: <ProtectRoute/>, // 👈 Protect all routes under this
+      path: '/Modules',
+      exact: true,
+      element:( 
+            <section className='modules'>
+                  <Header/>
+         <Modules/>
+            </section>
+    
+      )
+    },
+    {
+      element: <ProtectRoute/>,
       children: [
         {
           path: '/dashboard',
@@ -376,7 +383,7 @@ function App() {
         }    
   ], 
   {
-    basename: '/myHomeDashboard', // ✅ Put basename here
+    basename: '/myHomeDashboard/Login', // ✅ Put basename here
   }
 )
   const values = 

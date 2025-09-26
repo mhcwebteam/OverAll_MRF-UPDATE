@@ -7,6 +7,8 @@ import { PiSignOutBold } from "react-icons/pi";
 import { MdUpload } from "react-icons/md";
 import { MyContext } from '../../App';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../../config/config';
+import ThemeToggle from '../ThemeToggle';
 
 const StyledBadge = styled(Badge)(({ theme }) => ({
   '& .MuiBadge-badge': {
@@ -59,7 +61,7 @@ function Header() {
 
   const userLogout = async () => {
     try {
-      const LogoutResponse = await fetch("http://127.0.0.1:8000/api/logout", {
+      const LogoutResponse = await fetch(`${API_BASE_URL}/logout`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -70,7 +72,7 @@ function Header() {
       });
 
       localStorage.setItem('userInfo', JSON.stringify({ Emp_Id: "", employee: "", token: "" }));
-      navigate('/login');
+      navigate('/');
 
       if (!LogoutResponse.ok) throw new Error("Server is Not Responding Error 500");
     } catch (error) {

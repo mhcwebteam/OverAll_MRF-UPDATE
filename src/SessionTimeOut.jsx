@@ -11,7 +11,7 @@ const SessionTimeout = () => {
     {
       localStorage.removeItem("userInfo");
       alert("Session expired due to inactivity.");
-      navigate("/login");
+      navigate("/");
     }, 10* 60 * 1000); // 30 minutes
   };
 

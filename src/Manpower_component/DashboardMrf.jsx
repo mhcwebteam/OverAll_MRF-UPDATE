@@ -37,6 +37,7 @@ import {
   ChartBarIcon
 } from 'lucide-react';
 import axios from 'axios';
+import { API_BASE_URL } from "../config/config";
 
 const columns = [
   { field: "PLANT", headerName: "Plant", flex: 3, minWidth: 230 },
@@ -96,7 +97,7 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
   const fetchData = async (plant, WIPStatus) => {
     try {
       const response = await axios.get(
-        "http://127.0.0.1:8000/api/hr_requisition_list",
+       `${API_BASE_URL}/hr_requisition_list`,
         {
           headers: {
             "Content-Type": "application/json",
@@ -126,7 +127,7 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
   const fetchData3 = async (plant1 = "", designation1 = "", year1 = "") => {
     setLoading(true);
     try {
-      const response = await axios.get("http://localhost:8000/api/filterOverallCount", {
+      const response = await axios.get(`${API_BASE_URL}/filterOverallCount`, {
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",
@@ -163,7 +164,7 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
   useEffect(() => {
     async function statusCountData() {
       try {
-        const response = await fetch("http://127.0.0.1:8000/api/overallMrfStatusCount", {
+        const response = await fetch(`${API_BASE_URL}/overallMrfStatusCount`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -186,7 +187,7 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:8000/api/agingAnalaysisAprvls", {
+        const response = await fetch(`${API_BASE_URL}/agingAnalaysisAprvls`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -194,7 +195,11 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
             "Authorization": `Bearer ${userToken?.token}`,
           },
         });
+
+     
+        
         const result = await response.json();
+        
         setRows1(result.data || []);
       } catch (err) {
         console.error("Error In Fetching Data");
@@ -203,7 +208,7 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
     const fetchData1 = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:8000/api/agingHRAnalaysis", {
+        const response = await fetch(`${API_BASE_URL}/agingHRAnalaysis`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -315,6 +320,17 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
       iconBg: "bg-indigo-500"
     }
   ];
+
+   if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader className="w-8 h-8 animate-spin text-blue-500" />
+          <p className="text-gray-600">Loading projects...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen  p-6">
