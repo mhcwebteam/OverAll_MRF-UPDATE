@@ -63,6 +63,7 @@ export default function DashboardMrf() {
   });
   
   const [open, setOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
   const [data, setData] = useState([]);
   const [rows, setRows] = useState([]);
   const [rows1, setRows1] = useState([]);

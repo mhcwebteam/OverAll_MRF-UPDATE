@@ -72,7 +72,7 @@ function Header() {
       });
 
       localStorage.setItem('userInfo', JSON.stringify({ Emp_Id: "", employee: "", token: "" }));
-      navigate('/');
+      navigate('/login');
 
       if (!LogoutResponse.ok) throw new Error("Server is Not Responding Error 500");
     } catch (error) {

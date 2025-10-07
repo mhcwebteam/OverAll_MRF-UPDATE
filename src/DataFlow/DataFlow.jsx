@@ -282,7 +282,7 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
             }}
           >
             <Typography fontWeight="bold" fontSize={15} sx={{ mb: 0.5 }}>
-              Current Task: {approvalFlow?.CUR_TASK}
+              {approvalFlow?.CUR_USR} - {approvalFlow?.CUR_TASK}
             </Typography>
             {approvalFlow?.CUR_STATUS && (
               <Typography fontSize={13}>

@@ -338,7 +338,7 @@ const ManPowerHrList = () => {
         },
       });
       Swal.fire('Success', response.data.message || 'Status updated successfully!', 'success');
-      setEmpDepartDesign({ dept: "", designation: "" }); 
+      
       setTransferDialogOpen(false);
       fetchData();
       // Reset form only on successful submission

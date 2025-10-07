@@ -10,7 +10,7 @@ import MainPage from './MainPage/MainPage.jsx';
 import ProtectRoute from './ProtectRoute/ProtectRoute.jsx';
 import StationaryRequestForm from './Stationary/StationaryRequestForm.jsx';
 import StationaryApproverForm from './Stationary/StationaryApproverForm.jsx'
-import Mrf from './Mrf/Mrf.jsx'; // Manpower Request Form import
+import Mrf from './Mrf/Mrf.jsx';
 import MrfUpload from  './Mrf/MrfUpload.jsx';
 import MrfUploadList from './Mrf/MrfUploadList.jsx';
 import Inbox from './Inbox/Inbox.jsx';
@@ -25,7 +25,7 @@ import ManPowerFlow from './DataFlow/DataFlow.jsx';
 import ManPowerHrList from './Manpower_component/ManPowerHrList.jsx';
 import DashboardMrf from './Manpower_component/DashboardMrf.jsx';
 import MrfUploadList1 from './Mrf/MrfUploadEdit.jsx';
-import Modules from './Modules/Modules.jsx';
+
 
 const MyContext = createContext();
 
@@ -33,22 +33,17 @@ function App() {
   const [isSidebarOpen, setisSidebarOpen] = useState(true);
   
   const router = createBrowserRouter([
-    {
+       {
       path: "/",
+      exact: true,
+      element: <MainPage/>
+    },
+    {
+      path: '/login',
       exact: true,
       element: <Login/>
     },
-    {
-      path: '/Modules',
-      exact: true,
-      element:( 
-            <section className='modules'>
-                  <Header/>
-         <Modules/>
-            </section>
-    
-      )
-    },
+
     {
       element: <ProtectRoute/>,
       children: [
@@ -383,7 +378,7 @@ function App() {
         }    
   ], 
   {
-    basename: '/myHomeDashboard/Login', // ✅ Put basename here
+    basename: '/myHomeDashboard'
   }
 )
   const values = 

@@ -25,7 +25,7 @@ const Sidebar = () => {
   })
   const navigate=useNavigate();
   const userLogout = async () => {
-    //alert(123);
+
     try {
       const LogoutResponse = await fetch("http://127.0.0.1:8000/api/logout", {
         method: "POST",

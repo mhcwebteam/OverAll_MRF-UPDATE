@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "homepage": "/myhomeDashboard/Login/",
+  "homepage": "/myhomeDashboard/",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
